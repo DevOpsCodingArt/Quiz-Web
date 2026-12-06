@@ -11,7 +11,13 @@
    1. Theme-Invariant Tokens (Typography Scale, Geometry, Motion, Z-Index)
    -------------------------------------------------------------------------- */
 :root {
-  /* Font Family Stacks (populated via `next/font/google` CSS variables on <html>) */
+  /* Font Family Stacks (loaded via Google Fonts stylesheet in layout.tsx) */
+  --font-rozha: "Rozha One";
+  --font-literata: "Literata";
+  --font-atkinson: "Atkinson Hyperlegible Next";
+  --font-martian: "Martian Mono";
+  --font-gulzar: "Gulzar";
+
   --font-rozha-stack: var(--font-rozha), "Georgia", "Times New Roman", serif;
   --font-literata-stack: var(--font-literata), "Cambria", "Georgia", serif;
   --font-atkinson-stack: var(--font-atkinson), "Trebuchet MS", "Segoe UI", sans-serif;
