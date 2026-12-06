@@ -81,34 +81,50 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={
-        isDark
-          ? "Switch to Kaghaz light paper theme"
-          : "Switch to Lalten dark lantern theme"
-      }
-      title={isDark ? "Paper mode (Kaghaz)" : "Lantern mode (Lalten)"}
+      aria-label={isDark ? "Switch to Light mode" : "Switch to Dark mode"}
+      title={isDark ? "Dark mode" : "Light mode"}
       className="inline-flex items-center justify-center size-10 rounded-bubble text-ink-soft hover:text-ink hover:bg-paper-hover transition-colors duration-100 cursor-pointer"
     >
-      {/* Custom Lantern SVG mark */}
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={isDark ? "text-turmeric" : "text-ink-soft"}
-      >
-        <path d="M9 4h6" />
-        <path d="M10 4v2h4V4" />
-        <path d="M7 8a5 5 0 0 1 10 0v6a5 5 0 0 1-10 0V8Z" />
-        <path d="M8 19h8" />
-        <path d="M12 10v3" />
-        {isDark && <circle cx="12" cy="11.5" r="1.5" fill="currentColor" />}
-      </svg>
+      {isDark ? (
+        /* Moon icon (Dark mode) */
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="text-turmeric"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      ) : (
+        /* Sun icon (Light mode) */
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+      )}
     </button>
   );
 }
