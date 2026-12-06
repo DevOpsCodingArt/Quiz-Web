@@ -1,26 +1,991 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   KASHI & KAGHAZ — Design System Tokens (`src/app/globals.css`)
+   Authority: `docs/UI_UX_DESIGN_LANGUAGE.md` & `AGENTS.md` Rule #1
+   Rule: NEVER use raw hex values or raw Tailwind color palettes in JSX/TSX.
+         Every component must consume only the semantic tokens defined below.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Theme-Invariant Tokens (Typography Scale, Geometry, Motion, Z-Index)
+   -------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Font Family Stacks (populated via `next/font/google` CSS variables on <html>) */
+  --font-rozha-stack: var(--font-rozha), "Georgia", "Times New Roman", serif;
+  --font-literata-stack: var(--font-literata), "Cambria", "Georgia", serif;
+  --font-atkinson-stack: var(--font-atkinson), "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-martian-stack: var(--font-martian), "Consolas", "Courier New", monospace;
+  --font-gulzar-stack: var(--font-gulzar), "Noto Nastaliq Urdu", "Urdu Typesetting", serif;
+
+  /* Fluid Type Scale (360px budget Android -> 1440px desktop) */
+  --fs-display-xl: clamp(2.75rem, 7vw, 5.5rem);
+  --lh-display-xl: 0.95;
+
+  --fs-display-l: clamp(2rem, 4.5vw, 3.25rem);
+  --lh-display-l: 1;
+
+  --fs-display-m: clamp(1.5rem, 2.5vw, 1.75rem);
+  --lh-display-m: 1.1;
+
+  --fs-heading: clamp(1.1875rem, 1.5vw, 1.375rem);
+  --lh-heading: 1.25;
+
+  /* MCQ Question Stem — never below 17px (1.0625rem) on mobile */
+  --fs-stem: clamp(1.0625rem, 0.98rem + 0.35vw, 1.1875rem);
+  --lh-stem: 1.6;
+
+  /* Explanations ("Why" + "Extra info") & Concept Guides */
+  --fs-read: 1rem;
+  --lh-read: 1.7;
+
+  /* MCQ Option Rows */
+  --fs-option: 1rem;
+  --lh-option: 1.45;
+
+  /* Buttons, Navigation & Form Controls */
+  --fs-ui: 0.9375rem;
+  --lh-ui: 1.4;
+
+  /* Dense Control-Room Base (`/admin`) */
+  --fs-admin: 0.875rem;
+  --lh-admin: 1.4;
+
+  /* Small-Cap Section Labels ("WHY", "EXTRA INFO", "ROLL NO") */
+  --fs-caption: 0.75rem;
+  --lh-caption: 1.3;
+  --ls-caption: 0.06em;
+  --ls-stamp: 0.12em;
+  --ls-tight: -0.015em;
+
+  /* Tabular Numerals (Timers, Scores, Ledgers, Roll Numbers) */
+  --fs-num-xl: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --lh-num-xl: 1;
+  --fs-num-l: 1.25rem;
+  --lh-num-l: 1.15;
+  --fs-num: 0.875rem;
+  --lh-num: 1.3;
+
+  /* Optional Urdu Script Stems (Generous Nastaliq line-height prevents clipping) */
+  --fs-urdu: 1.25rem;
+  --lh-urdu: 2.2;
+
+  /* Martian Mono Variable Width Axes */
+  --mono-wdth-wide: 112;
+  --mono-wdth-normal: 100;
+  --mono-wdth-condensed: 87;
+
+  /* Ergonomic Touch Targets & Exam Stationery Geometry */
+  --tap-min: 3rem;               /* 48px WCAG minimum touch target */
+  --tap-option: 3.5rem;          /* 56px OMR option row height */
+  --bubble-size: 2rem;           /* 32px OMR option bubble diameter */
+  --bubble-palette-size: 2.25rem;/* 36px 10x10 Mock OMR palette bubble */
+  --admit-notch-size: 0.625rem;  /* 10px perforated ticket semicircle notch */
+
+  /* Ruled Question Sheet Geometry */
+  --sheet-margin-x: 2.75rem;     /* Red vertical margin rule offset */
+  --sheet-pad-start: 3.5rem;     /* Content indent past red margin rule */
+  --sheet-line-step: 1.6em;      /* Ruled horizontal paper line rhythm */
+
+  /* Layout Containers & Chrome Heights */
+  --container-reading: 46rem;    /* 736px single-column Prepare / Guide */
+  --container-narrow: 58rem;     /* 928px Setup / Summary / Result Card */
+  --container-app: 76rem;        /* 1216px Job Hub / Progress / 70-30 Mock */
+  --container-admin: 90rem;      /* 1440px Superadmin Control Room */
+  --topbar-height: 3.5rem;       /* 56px sticky header */
+  --bottomnav-height: 4rem;      /* 64px mobile thumb navigation */
+
+  /* Crisp Paper Corner Radii (Stationery feel — never bubbly) */
+  --radius-none: 0px;
+  --radius-xs: 2px;              /* Stamps, heatmap tiles, ink bars */
+  --radius-sm: 4px;              /* Ticket chips, badges, inputs */
+  --radius-sheet: 6px;           /* Sheets, cards, buttons, modals */
+  --radius-stub: 8px;            /* Admit-card outer frame */
+  --radius-bubble: 9999px;       /* OMR bubbles, wax seals, pills */
+
+  /* Stroke & Rule Thicknesses */
+  --border-hairline: 1px;
+  --border-bubble: 1.5px;
+  --border-stamp: 2px;
+  --border-key-edge: 2px;        /* Tactile pressed rubber-key bottom edge */
+  --border-margin-note: 3px;     /* Turmeric vertical bar on Margin Note */
+  --border-agency-top: 3px;      /* Agency accent strip on Admit Cards */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Choreography Easings & Durations (`UI_UX_DESIGN_LANGUAGE.md` §8) */
+  --ease-ink: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration-micro: 180ms;       /* OMR bubble center ink-fill */
+  --duration-page-turn: 240ms;   /* Question-to-question sheet slide */
+  --duration-note: 300ms;        /* Margin note unfold (+120ms after stamp) */
+  --duration-stamp: 420ms;       /* Examiner's rubber stamp impact */
+  --duration-rise: 520ms;        /* Page-load stagger item entrance */
+  --duration-ink-bar: 700ms;     /* Subject ledger ink-bar soak */
+  --stagger-step: 70ms;
+
+  /* Z-Index Layering Scale */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-drawer: 40;
+  --z-grain: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* Shared Paper Grain SVG (160x160 fractalNoise, zero network requests) */
+  --pattern-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* --------------------------------------------------------------------------
+   2. Light Theme: "KAGHAZ" (Warm Parchment Paper, Lapis Ink, Haldi Turmeric)
+      Default when OS is light or `<html data-theme="kaghaz">` is explicitly set.
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme="kaghaz"] {
+  color-scheme: light;
+
+  /* Paper Surfaces (~70% visual share) */
+  --paper: #F3EBDD;
+  --paper-raised: #FBF7EF;
+  --paper-sunk: #EADFCC;
+  --paper-hover: color-mix(in oklab, #1A1814 4%, #FBF7EF);
+  --paper-inverted: #1A1814;
+  --ink-inverted: #FBF7EF;
+  --backdrop: rgb(20 16 10 / 0.52);
+
+  /* Rules & Stationery Margins */
+  --rule: #D9CDB8;
+  --rule-strong: #BFB097;
+  --rule-subtle: color-mix(in oklab, #D9CDB8 55%, transparent);
+  --margin-rule: color-mix(in oklab, #C9504A 45%, transparent);
+
+  /* Ink Hierarchy (~15% visual share — all WCAG AA/AAA verified) */
+  --ink: #1A1814;                /* 14.97:1 on --paper (AAA) */
+  --ink-soft: #5B544A;           /*  6.31:1 on --paper (AA)  */
+  --ink-muted: #6B6257;          /*  5.05:1 on --paper, 4.54:1 on --paper-sunk (AA) */
+
+  /* Primary Action: Lajward Lapis (~6% visual share) */
+  --lapis: #1D3B8B;              /*  8.65:1 on --paper (AAA) */
+  --lapis-hover: #162E6E;
+  --lapis-edge: #102357;
+  --lapis-tint: color-mix(in oklab, #1D3B8B 7%, #FBF7EF);
+  --lapis-border: color-mix(in oklab, #1D3B8B 32%, #D9CDB8);
+  --on-lapis: #FFFFFF;           /* 10.24:1 on --lapis (AAA) */
+
+  /* Sharp Accent: Haldi Turmeric (~5% visual share — max ONE focus per view) */
+  --turmeric: #E0A00F;           /* Fill only; pair with --on-turmeric (7.77:1 AAA) */
+  --turmeric-hover: #C98E0B;
+  --turmeric-edge: #9E6E05;
+  --turmeric-ink: #8A5A00;       /*  5.01:1 on --paper — use whenever turmeric is text! */
+  --turmeric-tint: color-mix(in oklab, #E0A00F 12%, #FBF7EF);
+  --turmeric-border: color-mix(in oklab, #E0A00F 45%, #D9CDB8);
+  --on-turmeric: #1A1814;
+
+  /* Lahori Tile Secondary: Firoza */
+  --firoza: #13877C;
+  --firoza-ink: #0D685F;         /*  5.61:1 on --paper (AA) */
+  --firoza-tint: color-mix(in oklab, #13877C 10%, #FBF7EF);
+  --firoza-border: color-mix(in oklab, #13877C 35%, #D9CDB8);
+  --on-firoza: #FFFFFF;
+
+  /* Feedback: Sabz (Correct) & Sindoor (Wrong / Urgent / Staff Banner) */
+  --sabz: #256B43;               /*  6.02:1 on --paper-raised, 5.44:1 on --paper (AA) */
+  --sabz-tint: color-mix(in oklab, #256B43 8%, #FBF7EF);
+  --sabz-border: color-mix(in oklab, #256B43 35%, #D9CDB8);
+  --on-sabz: #FFFFFF;
+
+  --sindoor: #B8322A;            /*  5.57:1 on --paper-raised, 5.03:1 on --paper (AA) */
+  --sindoor-tint: color-mix(in oklab, #B8322A 8%, #FBF7EF);
+  --sindoor-border: color-mix(in oklab, #B8322A 35%, #D9CDB8);
+  --on-sindoor: #FFFFFF;
+
+  /* Atmosphere, Grain & Shadows */
+  --glow:
+    radial-gradient(1200px 600px at 8% -10%, color-mix(in oklab, var(--lapis) 10%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, color-mix(in oklab, var(--turmeric) 12%, transparent), transparent 60%);
+  --pattern-kashi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%2313877C' stroke-opacity='.10' stroke-width='1'%3E%3Cpath d='M14 14h28v28H14z'/%3E%3Cpath d='M28 8.2 47.8 28 28 47.8 8.2 28z'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3Cpath d='M0 0l8.2 8.2M56 0l-8.2 8.2M0 56l8.2-8.2M56 56l-8.2-8.2'/%3E%3C/g%3E%3C/svg%3E");
+  --grain-opacity: 0.06;
+  --grain-blend: multiply;
+
+  --shadow-sheet: 0 1px 0 var(--rule), 0 12px 24px -16px rgb(60 40 10 / 0.25);
+  --shadow-lifted: 0 1px 0 var(--rule-strong), 0 18px 34px -16px rgb(45 30 8 / 0.32);
+  --shadow-drawer: 0 -1px 0 var(--rule), 0 -16px 36px -16px rgb(45 30 8 / 0.28);
+  --shadow-stamp: 0 2px 6px -2px rgb(26 24 20 / 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   3. Dark Theme: "LALTEN" (Deep Ink-Green Night, Lantern Amber, Parchment)
+      Activated explicitly via `<html data-theme="lalten">` OR automatically
+      when OS prefers dark and user has not pinned `data-theme="kaghaz"`.
+   -------------------------------------------------------------------------- */
+[data-theme="lalten"] {
+  color-scheme: dark;
+
+  --paper: #0F1716;
+  --paper-raised: #16211F;
+  --paper-sunk: #0A1110;
+  --paper-hover: color-mix(in oklab, #EFE6D4 5%, #16211F);
+  --paper-inverted: #EFE6D4;
+  --ink-inverted: #0F1716;
+  --backdrop: rgb(4 8 8 / 0.74);
+
+  --rule: #263432;
+  --rule-strong: #384C49;
+  --rule-subtle: color-mix(in oklab, #263432 65%, transparent);
+  --margin-rule: color-mix(in oklab, #F0766A 30%, transparent);
+
+  --ink: #EFE6D4;                /* 14.67:1 on --paper (AAA) */
+  --ink-soft: #A79C88;           /*  6.72:1 on --paper (AA)  */
+  --ink-muted: #9A8F7C;          /*  5.71:1 on --paper, 5.19:1 on --paper-raised (AA) */
+
+  --lapis: #8FA8F0;              /*  7.82:1 on --paper (AAA) */
+  --lapis-hover: #A6BAF5;
+  --lapis-edge: #5E7AD9;
+  --lapis-tint: color-mix(in oklab, #8FA8F0 10%, #16211F);
+  --lapis-border: color-mix(in oklab, #8FA8F0 36%, #263432);
+  --on-lapis: #0F1716;
+
+  --turmeric: #F2B53A;           /*  9.91:1 on --paper (AAA) */
+  --turmeric-hover: #F5C35B;
+  --turmeric-edge: #C48A14;
+  --turmeric-ink: #F2B53A;
+  --turmeric-tint: color-mix(in oklab, #F2B53A 13%, #16211F);
+  --turmeric-border: color-mix(in oklab, #F2B53A 42%, #263432);
+  --on-turmeric: #0F1716;
+
+  --firoza: #3FC1B3;             /*  8.22:1 on --paper (AAA) */
+  --firoza-ink: #3FC1B3;
+  --firoza-tint: color-mix(in oklab, #3FC1B3 12%, #16211F);
+  --firoza-border: color-mix(in oklab, #3FC1B3 38%, #263432);
+  --on-firoza: #0F1716;
+
+  --sabz: #5CC28A;               /*  7.50:1 on --paper-raised (AAA) */
+  --sabz-tint: color-mix(in oklab, #5CC28A 11%, #16211F);
+  --sabz-border: color-mix(in oklab, #5CC28A 38%, #263432);
+  --on-sabz: #0F1716;
+
+  --sindoor: #F0766A;            /*  5.90:1 on --paper-raised (AA)  */
+  --sindoor-tint: color-mix(in oklab, #F0766A 11%, #16211F);
+  --sindoor-border: color-mix(in oklab, #F0766A 38%, #263432);
+  --on-sindoor: #0F1716;
+
+  --glow:
+    radial-gradient(700px 420px at 85% -5%, color-mix(in oklab, var(--turmeric) 16%, transparent), transparent 65%),
+    radial-gradient(900px 600px at -10% 110%, color-mix(in oklab, var(--firoza) 10%, transparent), transparent 60%);
+  --pattern-kashi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%233FC1B3' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M14 14h28v28H14z'/%3E%3Cpath d='M28 8.2 47.8 28 28 47.8 8.2 28z'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3Cpath d='M0 0l8.2 8.2M56 0l-8.2 8.2M0 56l8.2-8.2M56 56l-8.2-8.2'/%3E%3C/g%3E%3C/svg%3E");
+  --grain-opacity: 0.04;
+  --grain-blend: screen;
+
+  --shadow-sheet: 0 0 0 1px var(--rule), 0 18px 40px -24px rgb(0 0 0 / 0.72);
+  --shadow-lifted: 0 0 0 1px var(--rule-strong), 0 24px 48px -20px rgb(0 0 0 / 0.85);
+  --shadow-drawer: 0 -1px 0 var(--rule), 0 -20px 44px -16px rgb(0 0 0 / 0.85);
+  --shadow-stamp: 0 2px 10px -2px rgb(0 0 0 / 0.55);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="kaghaz"]) {
+    color-scheme: dark;
+
+    --paper: #0F1716;
+    --paper-raised: #16211F;
+    --paper-sunk: #0A1110;
+    --paper-hover: color-mix(in oklab, #EFE6D4 5%, #16211F);
+    --paper-inverted: #EFE6D4;
+    --ink-inverted: #0F1716;
+    --backdrop: rgb(4 8 8 / 0.74);
+
+    --rule: #263432;
+    --rule-strong: #384C49;
+    --rule-subtle: color-mix(in oklab, #263432 65%, transparent);
+    --margin-rule: color-mix(in oklab, #F0766A 30%, transparent);
+
+    --ink: #EFE6D4;
+    --ink-soft: #A79C88;
+    --ink-muted: #9A8F7C;
+
+    --lapis: #8FA8F0;
+    --lapis-hover: #A6BAF5;
+    --lapis-edge: #5E7AD9;
+    --lapis-tint: color-mix(in oklab, #8FA8F0 10%, #16211F);
+    --lapis-border: color-mix(in oklab, #8FA8F0 36%, #263432);
+    --on-lapis: #0F1716;
+
+    --turmeric: #F2B53A;
+    --turmeric-hover: #F5C35B;
+    --turmeric-edge: #C48A14;
+    --turmeric-ink: #F2B53A;
+    --turmeric-tint: color-mix(in oklab, #F2B53A 13%, #16211F);
+    --turmeric-border: color-mix(in oklab, #F2B53A 42%, #263432);
+    --on-turmeric: #0F1716;
+
+    --firoza: #3FC1B3;
+    --firoza-ink: #3FC1B3;
+    --firoza-tint: color-mix(in oklab, #3FC1B3 12%, #16211F);
+    --firoza-border: color-mix(in oklab, #3FC1B3 38%, #263432);
+    --on-firoza: #0F1716;
+
+    --sabz: #5CC28A;
+    --sabz-tint: color-mix(in oklab, #5CC28A 11%, #16211F);
+    --sabz-border: color-mix(in oklab, #5CC28A 38%, #263432);
+    --on-sabz: #0F1716;
+
+    --sindoor: #F0766A;
+    --sindoor-tint: color-mix(in oklab, #F0766A 11%, #16211F);
+    --sindoor-border: color-mix(in oklab, #F0766A 38%, #263432);
+    --on-sindoor: #0F1716;
+
+    --glow:
+      radial-gradient(700px 420px at 85% -5%, color-mix(in oklab, var(--turmeric) 16%, transparent), transparent 65%),
+      radial-gradient(900px 600px at -10% 110%, color-mix(in oklab, var(--firoza) 10%, transparent), transparent 60%);
+    --pattern-kashi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%233FC1B3' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M14 14h28v28H14z'/%3E%3Cpath d='M28 8.2 47.8 28 28 47.8 8.2 28z'/%3E%3Ccircle cx='28' cy='28' r='5'/%3E%3Cpath d='M0 0l8.2 8.2M56 0l-8.2 8.2M0 56l8.2-8.2M56 56l-8.2-8.2'/%3E%3C/g%3E%3C/svg%3E");
+    --grain-opacity: 0.04;
+    --grain-blend: screen;
+
+    --shadow-sheet: 0 0 0 1px var(--rule), 0 18px 40px -24px rgb(0 0 0 / 0.72);
+    --shadow-lifted: 0 0 0 1px var(--rule-strong), 0 24px 48px -20px rgb(0 0 0 / 0.85);
+    --shadow-drawer: 0 -1px 0 var(--rule), 0 -20px 44px -16px rgb(0 0 0 / 0.85);
+    --shadow-stamp: 0 2px 10px -2px rgb(0 0 0 / 0.55);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* --------------------------------------------------------------------------
+   4. Derived Domain Tokens (Automatically Adapt to Active Kaghaz/Lalten Theme)
+      Covers Mastery Coverage Bars, Kashi Heatmap, Agency Accents & Radix Primitives
+   -------------------------------------------------------------------------- */
+:root,
+[data-theme="kaghaz"],
+[data-theme="lalten"] {
+  /* 5-State MCQ Mastery Tokens (`PRODUCT_RESEARCH_UX_SPEC.md` §7.1) */
+  --state-mastered: var(--sabz);
+  --state-correct1: var(--firoza);
+  --state-recovering: var(--turmeric);
+  --state-wrong: var(--sindoor);
+  --state-unseen: var(--rule-strong);
+
+  /* 5-Level Kashi Tile Activity Heatmap (`UI_UX_DESIGN_LANGUAGE.md` §6.6) */
+  --heat-0: var(--paper-sunk);
+  --heat-1: color-mix(in oklab, var(--firoza) 25%, var(--paper-sunk));
+  --heat-2: color-mix(in oklab, var(--firoza) 50%, var(--paper-sunk));
+  --heat-3: color-mix(in oklab, var(--firoza) 75%, var(--paper-sunk));
+  --heat-4: var(--firoza);
+
+  /* Agency Top-Border Accent Tokens (`db/seed/0001_initial_catalog_seed.sql`) */
+  --agency-ppsc: var(--lapis);
+  --agency-psca: var(--firoza);
+  --agency-fpsc: var(--sabz);
+  --agency-nts: var(--turmeric);
+
+  /* Radix / Primitive Semantic Aliases (Ensures zero default slate/zinc leakage) */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper-raised);
+  --card-foreground: var(--ink);
+  --popover: var(--paper-raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--lapis);
+  --primary-foreground: var(--on-lapis);
+  --secondary: var(--paper-sunk);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-sunk);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--turmeric);
+  --accent-foreground: var(--on-turmeric);
+  --destructive: var(--sindoor);
+  --destructive-foreground: var(--on-sindoor);
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--lapis);
+}
+
+/* --------------------------------------------------------------------------
+   5. Tailwind CSS v4 Theme Mapping (`@theme` + `@theme inline`)
+      `--color-*: initial;` disables raw Tailwind palettes (`slate-*`, `gray-*`,
+      `emerald-*`, etc.) at compile time so `AGENTS.md` Rule #1 is compiler-enforced!
+   -------------------------------------------------------------------------- */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  /* Essential CSS Keywords */
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-inherit: inherit;
+
+  /* Core Paper & Ink Surfaces */
+  --color-paper: var(--paper);
+  --color-sheet: var(--paper-raised);
+  --color-sunk: var(--paper-sunk);
+  --color-paper-hover: var(--paper-hover);
+  --color-paper-inverted: var(--paper-inverted);
+  --color-ink-inverted: var(--ink-inverted);
+  --color-backdrop: var(--backdrop);
+
+  /* Rules & Stationery Borders */
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-rule-subtle: var(--rule-subtle);
+  --color-margin: var(--margin-rule);
+
+  /* Ink Hierarchy */
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+
+  /* Lapis (Primary Action & Selected OMR Bubble) */
+  --color-lapis: var(--lapis);
+  --color-lapis-hover: var(--lapis-hover);
+  --color-lapis-edge: var(--lapis-edge);
+  --color-lapis-tint: var(--lapis-tint);
+  --color-lapis-border: var(--lapis-border);
+  --color-on-lapis: var(--on-lapis);
+
+  /* Turmeric (Sharp Accent — Max 1 Focus per View) */
+  --color-turmeric: var(--turmeric);
+  --color-turmeric-hover: var(--turmeric-hover);
+  --color-turmeric-edge: var(--turmeric-edge);
+  --color-turmeric-ink: var(--turmeric-ink);
+  --color-turmeric-tint: var(--turmeric-tint);
+  --color-turmeric-border: var(--turmeric-border);
+  --color-on-turmeric: var(--on-turmeric);
+
+  /* Firoza (Lahori Tile Secondary & Charts) */
+  --color-firoza: var(--firoza);
+  --color-firoza-ink: var(--firoza-ink);
+  --color-firoza-tint: var(--firoza-tint);
+  --color-firoza-border: var(--firoza-border);
+  --color-on-firoza: var(--on-firoza);
+
+  /* Sabz (Correct) & Sindoor (Wrong / Danger) */
+  --color-sabz: var(--sabz);
+  --color-sabz-tint: var(--sabz-tint);
+  --color-sabz-border: var(--sabz-border);
+  --color-on-sabz: var(--on-sabz);
+
+  --color-sindoor: var(--sindoor);
+  --color-sindoor-tint: var(--sindoor-tint);
+  --color-sindoor-border: var(--sindoor-border);
+  --color-on-sindoor: var(--on-sindoor);
+
+  /* Mastery State & Heatmap Semantic Colors */
+  --color-state-mastered: var(--state-mastered);
+  --color-state-correct1: var(--state-correct1);
+  --color-state-recovering: var(--state-recovering);
+  --color-state-wrong: var(--state-wrong);
+  --color-state-unseen: var(--state-unseen);
+
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+
+  /* Agency Accent Colors */
+  --color-agency-ppsc: var(--agency-ppsc);
+  --color-agency-psca: var(--agency-psca);
+  --color-agency-fpsc: var(--agency-fpsc);
+  --color-agency-nts: var(--agency-nts);
+
+  /* Primitive Aliases */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Font Families (`font-display`, `font-read`, `font-ui`, `font-mono`, `font-urdu`) */
+  --font-display: var(--font-rozha-stack);
+  --font-read: var(--font-literata-stack);
+  --font-ui: var(--font-atkinson-stack);
+  --font-sans: var(--font-atkinson-stack);
+  --font-mono: var(--font-martian-stack);
+  --font-urdu: var(--font-gulzar-stack);
+
+  /* Typography Scale (`text-display-xl`, `text-stem`, `text-option`, `text-caption`, etc.) */
+  --text-display-xl: var(--fs-display-xl);
+  --text-display-xl--line-height: var(--lh-display-xl);
+
+  --text-display-l: var(--fs-display-l);
+  --text-display-l--line-height: var(--lh-display-l);
+
+  --text-display-m: var(--fs-display-m);
+  --text-display-m--line-height: var(--lh-display-m);
+
+  --text-heading: var(--fs-heading);
+  --text-heading--line-height: var(--lh-heading);
+
+  --text-stem: var(--fs-stem);
+  --text-stem--line-height: var(--lh-stem);
+
+  --text-read: var(--fs-read);
+  --text-read--line-height: var(--lh-read);
+
+  --text-option: var(--fs-option);
+  --text-option--line-height: var(--lh-option);
+
+  --text-ui: var(--fs-ui);
+  --text-ui--line-height: var(--lh-ui);
+
+  --text-admin: var(--fs-admin);
+  --text-admin--line-height: var(--lh-admin);
+
+  --text-caption: var(--fs-caption);
+  --text-caption--line-height: var(--lh-caption);
+  --text-caption--letter-spacing: var(--ls-caption);
+
+  --text-num-xl: var(--fs-num-xl);
+  --text-num-xl--line-height: var(--lh-num-xl);
+
+  --text-num-l: var(--fs-num-l);
+  --text-num-l--line-height: var(--lh-num-l);
+
+  --text-num: var(--fs-num);
+  --text-num--line-height: var(--lh-num);
+
+  --text-urdu: var(--fs-urdu);
+  --text-urdu--line-height: var(--lh-urdu);
+
+  /* Radii (`rounded-xs`, `rounded-sm`, `rounded-sheet`, `rounded-stub`, `rounded-bubble`) */
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-sheet);
+  --radius-lg: var(--radius-stub);
+  --radius-sheet: var(--radius-sheet);
+  --radius-stub: var(--radius-stub);
+  --radius-bubble: var(--radius-bubble);
+
+  /* Shadows (`shadow-sheet`, `shadow-lifted`, `shadow-drawer`, `shadow-stamp`) */
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-lifted: var(--shadow-lifted);
+  --shadow-drawer: var(--shadow-drawer);
+  --shadow-stamp: var(--shadow-stamp);
+
+  /* Spacing & Container Width Tokens (`min-h-tap`, `min-h-option`, `max-w-reading`, `max-w-app`) */
+  --spacing-tap: var(--tap-min);
+  --spacing-option: var(--tap-option);
+  --spacing-bubble: var(--bubble-size);
+  --spacing-palette-bubble: var(--bubble-palette-size);
+  --spacing-sheet-indent: var(--sheet-pad-start);
+  --spacing-topbar: var(--topbar-height);
+  --spacing-bottomnav: var(--bottomnav-height);
+
+  --container-reading: var(--container-reading);
+  --container-narrow: var(--container-narrow);
+  --container-app: var(--container-app);
+  --container-admin: var(--container-admin);
+
+  /* Easings & Named Animations (`ease-ink`, `ease-stamp`, `animate-rise`, `animate-stamp`, `animate-note`) */
+  --ease-ink: var(--ease-ink);
+  --ease-stamp: var(--ease-stamp);
+
+  --animate-rise: rise var(--duration-rise) var(--ease-ink) both;
+  --animate-stamp: stamp-in var(--duration-stamp) var(--ease-stamp) both;
+  --animate-note: note-in var(--duration-note) var(--ease-ink) var(--duration-fast) both;
+  --animate-ink-fill: ink-fill var(--duration-ink-bar) var(--ease-ink) both;
+  --animate-page-enter: page-enter var(--duration-page-turn) var(--ease-ink) both;
+  --animate-clock-urgent: clock-urgent 1s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   6. Base Document & Accessibility Foundations
+   -------------------------------------------------------------------------- */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--rule);
+  }
+
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-atkinson-stack);
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-atkinson-stack);
+    font-size: var(--fs-ui);
+    line-height: var(--lh-ui);
+  }
+
+  /* Display headings always balance lines & tighten slightly */
+  h1,
+  h2,
+  .font-display {
+    text-wrap: balance;
+    letter-spacing: var(--ls-tight);
+  }
+
+  /* Reading copy & stems avoid orphan single words */
+  p,
+  li,
+  blockquote,
+  .font-read {
+    text-wrap: pretty;
+  }
+
+  /* All monospace numbers use fixed-width digits + slashed zero so timers never jitter */
+  code,
+  kbd,
+  pre,
+  .font-mono,
+  [data-numeric="true"] {
+    font-family: var(--font-martian-stack);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  /* Accessible 2px Lapis Focus Ring with Paper Offset (Visible on both Kaghaz & Lalten) */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--lapis);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--turmeric) 32%, transparent);
+    color: var(--ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Signature Surface, Stationery & Component Primitives (`@layer components`)
+   -------------------------------------------------------------------------- */
+@layer components {
+  /* Atmospheric Girih Tile Canvas (Landing, My Jobs, Job Hub — never behind question text) */
+  .bg-kashi {
+    background-color: var(--paper);
+    background-image: var(--glow), var(--pattern-kashi);
+    background-size: auto, 56px 56px;
+    background-attachment: scroll, scroll;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bg-kashi {
+      background-attachment: fixed, scroll;
+    }
+  }
+
+  /* Faint Kashi Wash (Prepare Setup, Progress Dashboard) */
+  .bg-kashi-faint {
+    background-color: var(--paper);
+    background-image: var(--glow);
+  }
+
+  /* Subtle Paper Grain Overlay */
+  .grain::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: var(--z-grain);
+    opacity: var(--grain-opacity);
+    mix-blend-mode: var(--grain-blend);
+    background-image: var(--pattern-grain);
+  }
+
+  /* Ruled Exam Question Sheet with Red Vertical Margin Line */
+  .sheet-ruled {
+    background:
+      linear-gradient(
+        to right,
+        transparent var(--sheet-margin-x),
+        var(--margin-rule) var(--sheet-margin-x),
+        var(--margin-rule) calc(var(--sheet-margin-x) + 1.5px),
+        transparent 0
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--sheet-line-step) - 1px),
+        var(--rule-subtle) calc(var(--sheet-line-step) - 1px) var(--sheet-line-step)
+      ),
+      var(--paper-raised);
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-sheet);
+    padding-inline-start: var(--sheet-pad-start);
+  }
+
+  /* Plain Unruled Paper Card (Admit Cards, Modals, Summary Cards) */
+  .sheet-card {
+    background-color: var(--paper-raised);
+    border: var(--border-hairline) solid var(--rule);
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  /* Gazette Double-Ruled Frame (Masthead & Mock Result Card) */
+  .gazette-frame {
+    background-color: var(--paper-raised);
+    border: var(--border-hairline) solid var(--rule-strong);
+    outline: var(--border-hairline) solid var(--rule);
+    outline-offset: -5px;
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  /* Examiner's Margin Note ("Why" & "Extra Info" panel) */
+  .margin-note {
+    background-color: var(--paper-sunk);
+    border-inline-start: var(--border-margin-note) solid var(--turmeric);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-family: var(--font-literata-stack);
+    font-size: var(--fs-read);
+    line-height: var(--lh-read);
+    hanging-punctuation: first;
+  }
+
+  /* OMR Option Bubble (Hollow ring -> Center ink-fill on select/reveal) */
+  .omr-bubble {
+    position: relative;
+    inline-size: var(--bubble-size);
+    block-size: var(--bubble-size);
+    flex-shrink: 0;
+    border-radius: var(--radius-bubble);
+    border: var(--border-bubble) solid var(--bubble-ring, var(--ink-soft));
+    display: grid;
+    place-items: center;
+    font-family: var(--font-martian-stack);
+    font-weight: 700;
+    font-size: var(--fs-num);
+    line-height: 1;
+    color: var(--bubble-fg, var(--ink-soft));
+    transition:
+      color var(--duration-micro) var(--ease-ink),
+      border-color var(--duration-micro) var(--ease-ink);
+  }
+
+  .omr-bubble::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: inherit;
+    background-color: var(--bubble-fill, var(--lapis));
+    transform: scale(0);
+    transition: transform var(--duration-micro) var(--ease-ink);
+  }
+
+  .omr-bubble > span {
+    position: relative;
+    z-index: 1;
+  }
+
+  [aria-checked="true"] .omr-bubble,
+  [data-state="selected"] .omr-bubble,
+  .omr-bubble[data-filled="true"] {
+    color: var(--bubble-filled-fg, var(--on-lapis));
+    border-color: var(--bubble-fill, var(--lapis));
+  }
+
+  [aria-checked="true"] .omr-bubble::after,
+  [data-state="selected"] .omr-bubble::after,
+  .omr-bubble[data-filled="true"]::after {
+    transform: scale(1);
+  }
+
+  /* Bilingual Examiner Rubber Stamp (`✓ CORRECT` / `✗ GHALAT`) */
+  .examiner-stamp {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    border: var(--border-stamp) double currentColor;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-atkinson-stack);
+    font-weight: 800;
+    font-size: var(--fs-caption);
+    letter-spacing: var(--ls-stamp);
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+    transform-origin: 60% 40%;
+    box-shadow: var(--shadow-stamp);
+    user-select: none;
+  }
+
+  /* Tactile Pressed Rubber-Key Buttons (`UI_UX_DESIGN_LANGUAGE.md` §6.11) */
+  .btn-lapis {
+    background-color: var(--lapis);
+    color: var(--on-lapis);
+    border-radius: var(--radius-sheet);
+    border-bottom: var(--border-key-edge) solid var(--lapis-edge);
+    transition:
+      background-color var(--duration-fast) var(--ease-ink),
+      transform var(--duration-instant) var(--ease-ink),
+      border-bottom-width var(--duration-instant) var(--ease-ink);
+  }
+
+  .btn-lapis:hover {
+    background-color: var(--lapis-hover);
+  }
+
+  .btn-lapis:active {
+    transform: translateY(1px);
+    border-bottom-width: 0px;
+  }
+
+  .btn-turmeric {
+    background-color: var(--turmeric);
+    color: var(--on-turmeric);
+    border-radius: var(--radius-sheet);
+    border-bottom: var(--border-key-edge) solid var(--turmeric-edge);
+    transition:
+      background-color var(--duration-fast) var(--ease-ink),
+      transform var(--duration-instant) var(--ease-ink),
+      border-bottom-width var(--duration-instant) var(--ease-ink);
+  }
+
+  .btn-turmeric:hover {
+    background-color: var(--turmeric-hover);
+  }
+
+  .btn-turmeric:active {
+    transform: translateY(1px);
+    border-bottom-width: 0px;
+  }
+
+  /* Martian Mono Width Presets */
+  .mono-wide {
+    font-family: var(--font-martian-stack);
+    font-variation-settings: "wdth" var(--mono-wdth-wide);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  .mono-condensed {
+    font-family: var(--font-martian-stack);
+    font-variation-settings: "wdth" var(--mono-wdth-condensed);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  /* Orchestrated Page-Load Stagger Container: set `style={{ "--i": index }}` on children */
+  .reveal-stagger > * {
+    animation: rise var(--duration-rise) var(--ease-ink) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-step));
+  }
+
+  /* Subject Ledger Ink-Soak Progress Bar */
+  .ink-bar {
+    position: relative;
+    block-size: 0.25rem;
+    border-radius: var(--radius-xs);
+    background-color: var(--paper-sunk);
+    overflow: hidden;
+  }
+
+  .ink-bar > i {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background-color: var(--bar-fill, var(--lapis));
+    transform-origin: left center;
+    animation: ink-fill var(--duration-ink-bar) var(--ease-ink) both;
+    animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Keyframes & Reduced-Motion Accessibility Override
+   -------------------------------------------------------------------------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.9);
+    filter: blur(2px);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-5deg) scale(0.94);
+    filter: blur(0);
+  }
+  75% {
+    transform: rotate(-6.5deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(-6deg) scale(1);
+  }
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes ink-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes clock-urgent {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
