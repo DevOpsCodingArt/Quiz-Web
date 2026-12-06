@@ -2,9 +2,8 @@
 
 > **Version:** 1.1 (Research Edition) · **Date:** 6 Dec 2026 · **Owner:** Product / Design
 > **Companion Specs:**
-> - **Supabase Isolation, Roles & Superadmin:** [SUPABASE_ISOLATION_SUPERADMIN_SPEC.md](./SUPABASE_ISOLATION_SUPERADMIN_SPEC.md) *(authoritative for DB schema, composite FKs, RLS, RPCs, and Superadmin User-360)*
+> - **Supabase Isolation, Roles & Superadmin:** [SUPABASE_ISOLATION_SUPERADMIN_SPEC.md](./SUPABASE_ISOLATION_SUPERADMIN_SPEC.md) *(authoritative for DB schema, composite FKs, RLS, RPCs, Superadmin User-360, and ETL inventory)*
 > - **Visual & Typography Design Language ("Kashi & Kaghaz"):** [UI_UX_DESIGN_LANGUAGE.md](./UI_UX_DESIGN_LANGUAGE.md) *(authoritative for fonts, colors, custom marks, surfaces, and motion)*
-> - **Legacy Prototype Audit:** [NEXTJS_SUPABASE_PRODUCTION_BLUEPRINT.md](./NEXTJS_SUPABASE_PRODUCTION_BLUEPRINT.md), [AI_BUILDER_MASTER_PROMPT.md](./AI_BUILDER_MASTER_PROMPT.md) *(ETL & content inventory still apply; Section 12 lists what changed)*
 
 ---
 
@@ -77,7 +76,7 @@
 - **UWorld's "Create Test" screen is the gold standard** for our Prepare setup: one screen, pool chips with live counts, a count field, a mode toggle, then Start. We copy the pattern and **add a user-chosen time**, which none of them do well.
 - **Testbook** wins on **clean post-test review**: tabs for All / Correct / Wrong / Skipped and one-tap solutions. We copy that for the Mock review.
 - **Oliveboard** wins on **analysis depth** (time per question, weak areas). We copy a light version in Progress.
-- **Local players** rely on SEO traffic to static MCQ pages full of ads, with little personal value. **They win on content volume. We win on personal learning loops and clean UX.** We must still compete on SEO with public sample pages (blueprint Section 3.2 stays).
+- **Local players** rely on SEO traffic to static MCQ pages full of ads, with little personal value. **They win on content volume. We win on personal learning loops and clean UX.** We still compete on SEO with public sample pages (`/jobs/[slug]`, `/guides/[slug]`).
 
 ### 2.3 Positioning statement
 > For Pakistani candidates preparing for a specific government job test, **[Brand]** is the prep platform that **tracks every MCQ you've seen, brings back the ones you got wrong, and shows exactly how ready you are for *that* job**, unlike MCQ websites that give you the same static list to everyone.
@@ -122,7 +121,7 @@ PUBLIC (SEO)
 /                          Landing: hero, job catalog, how it works, sample MCQ, pricing
 /jobs                      All jobs directory (search + filter by agency/category)
 /jobs/[slug]               Public job page: syllabus, pattern, 10 sample MCQs, "Start preparing" CTA
-/guides, /guides/[slug]    Concept guides (unchanged from blueprint)
+/guides, /guides/[slug]    Concept guides (SEO-indexed Markdown with TOC)
 /login, /signup, /forgot-password
 
 APP (logged in)
@@ -335,7 +334,7 @@ BEFORE                                AFTER (tap option B)
 | Past mocks | List with score, date, and `[Review]` |
 
 #### 6.4.2 Mock runner (exam simulation, strict)
-- **No answers, no explanations, and no correctness anywhere in the UI or the network payload** until submit. This is enforced on the server (blueprint Section 4.2, still valid).
+- **No answers, no explanations, and no correctness anywhere in the UI or the network payload** until submit. This is enforced on the server ([SUPABASE_ISOLATION_SUPERADMIN_SPEC.md](./SUPABASE_ISOLATION_SUPERADMIN_SPEC.md)).
 - The **server timer** is authoritative (`expires_at`). The client shows a countdown and turns amber at 10 minutes and red at 2 minutes.
 - Users can change answers freely, **Mark for review**, and **Clear answer** (important with negative marking: skipping is a strategy).
 - **Question palette:** desktop right column; mobile slide-up drawer. States: Not visited (grey outline) · Answered (filled) · Marked (amber) · Answered + Marked (filled + amber dot).
@@ -404,7 +403,7 @@ Everything on this page is **scoped to the selected job**. The job switcher at t
 | Feature | Priority | Notes |
 |---|---|---|
 | Bookmark (🔖) on any MCQ | P0 | Feeds the Bookmarked toggle |
-| Report MCQ (🚩): wrong key / typo / unclear / no explanation | P0 | Kept from blueprint. **Essential** because explanations are our product |
+| Report MCQ (🚩): wrong key / typo / unclear / no explanation | P0 | **Essential** because explanations are our product |
 | Urdu toggle per MCQ (where available) | P0 | `Gulzar` (fallback `Noto Nastaliq Urdu`), `dir="rtl"`, line-height 2.2 |
 | Resume unfinished Prepare session | P0 | Hub "Continue" card |
 | Session history (all jobs) | P0 | `/history` |
@@ -559,7 +558,7 @@ ALTER TABLE public.mcqs
 ```
 All new tables: **RLS enabled**, owner-only policies (`auth.uid() = user_id`), writes **only through SECURITY DEFINER RPCs**.
 
-### 8.2 RPCs (replace and extend the blueprint's four)
+### 8.2 Core User RPCs (see `SUPABASE_ISOLATION_SUPERADMIN_SPEC.md §5–§6` for full list & `admin_*` RPCs)
 
 | RPC | Purpose | Key behaviour |
 |---|---|---|
@@ -569,7 +568,7 @@ All new tables: **RLS enabled**, owner-only policies (`auth.uid() = user_id`), w
 | `finish_prepare_session(session_id)` | Summary | Totals, newly mastered, added to wrong |
 | `create_mock_session(exam_id, kind)` | Full or mini mock | Syllabus allocation, freshness priority, `expires_at` |
 | `save_mock_draft(session_id, answers_json)` | Autosave | Rejected after `expires_at` |
-| `submit_mock_session(session_id, answers_json)` | Grade atomically | Blueprint logic + negative marking + stats update. Then a review payload with answers + explanations |
+| `submit_mock_session(session_id, answers_json)` | Grade atomically | Server timer + negative marking + stats update, then returns review payload with answers + explanations |
 | `get_job_progress(exam_id)` | Progress page | Reads the stats tables. No scans. |
 | cron `expire_stale_sessions()` | Auto-submit mocks past `expires_at`, mark idle prepare sessions abandoned | `pg_cron` every minute |
 
@@ -644,11 +643,11 @@ All new tables: **RLS enabled**, owner-only policies (`auth.uid() = user_id`), w
 
 ---
 
-## 12. Corrections to the Prototype Docs
+## 12. Key Architectural Decisions Over Early Prototype Ideas
 
-| # | Prototype doc says | This research says | Why |
+| # | Earlier prototype idea | Production spec decision | Why |
 |---|---|---|---|
-| 1 | Next.js **15**, `middleware.ts` | Repo has **Next.js 16.5**. `middleware` is **deprecated and renamed to `proxy`** (`src/proxy.ts`) | Confirmed in `node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md` |
+| 1 | Next.js **15**, `middleware.ts` | Repo runs **Next.js 16.5**; use `src/proxy.ts` (`middleware` is deprecated) | Confirmed in `node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md` |
 | 2 | Modes: `syllabus_mock / subject_drill / mistake_review / custom_quiz` | Modes: **`prepare` / `mock_full` / `mock_mini`** + `config` JSON (pool, count, time) | Matches the user's mental model: Prepare vs Mock |
 | 3 | `/study` browse bank is the main study screen | **Prepare sessions** are the main loop. The bank is secondary (`/jobs/[slug]/bank`) | Retrieval practice > browsing |
 | 4 | No user time selection | Time presets based on official pace + custom + untimed + pause-on-reveal | User requirement + better pace data |
@@ -656,12 +655,10 @@ All new tables: **RLS enabled**, owner-only policies (`auth.uid() = user_id`), w
 | 6 | No enrollment concept | `user_exam_enrollments` for **My Jobs** + per-job test date/target | Required for separate per-job progress |
 | 7 | Readiness ring undefined | Transparent weighted formula (7.3) | Trust |
 | 8 | Practice answers saved only at submit | **Each Prepare answer saved immediately** through `check_prepare_answer` | Mobile drop-offs, resume, protecting answers from scraping |
-| 9 | Dark theme default | **System default** + toggle | Daylight readability on budget screens |
+| 9 | Dark theme default | **System default** (`Kaghaz` light / `Lalten` dark) + toggle | Daylight readability on budget screens |
 | 10 | Single `explanation_md` | `explanation_why_md` + `explanation_extra_md` | User asked for "reason why **or** additional info" under each MCQ |
 | 11 | Brand "IntelPrep PK" | Needs a multi-job brand | Positioning |
-| 12 | Progress computed by RPC on demand | Rollup stats tables updated on each answer | Instant per-job dashboards at scale |
-
-Everything else in the blueprint stays: Supabase Auth, RLS, anti-cheat mocks, Zod, sanitized Markdown, rate limits, the ETL plan, and the admin CMS.
+| 12 | Progress computed by scanning in JS/on-demand | Rollup stats tables updated on each answer + composite FKs `(mcq_id, exam_id)` | Instant `<50 ms` per-job dashboards and zero cross-job leakage |
 
 ---
 

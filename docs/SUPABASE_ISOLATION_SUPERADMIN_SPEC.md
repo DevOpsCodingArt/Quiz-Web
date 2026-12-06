@@ -1,8 +1,8 @@
 # Supabase Data Isolation, Roles and Superadmin Spec
 
-> **Version:** 1.0 · **Date:** 6 Dec 2026 · **Backend:** Supabase (Auth + Postgres + RLS + RPC + pg_cron + Storage)
-> **Read with:** [PRODUCT_RESEARCH_UX_SPEC.md](./PRODUCT_RESEARCH_UX_SPEC.md) (product) · [UI_UX_DESIGN_LANGUAGE.md](./UI_UX_DESIGN_LANGUAGE.md) (visual) · [NEXTJS_SUPABASE_PRODUCTION_BLUEPRINT.md](./NEXTJS_SUPABASE_PRODUCTION_BLUEPRINT.md) (base schema)
-> **This doc wins** wherever it conflicts with the blueprint's Section 4 or the product spec's Section 8.
+> **Version:** 1.1 · **Date:** 6 Dec 2026 · **Backend:** Supabase (Auth + Postgres + RLS + RPC + pg_cron + Storage)
+> **Read with:** [PRODUCT_RESEARCH_UX_SPEC.md](./PRODUCT_RESEARCH_UX_SPEC.md) (product & flows) · [UI_UX_DESIGN_LANGUAGE.md](./UI_UX_DESIGN_LANGUAGE.md) (visual & typography)
+> **Authority:** Single source of truth for the PostgreSQL schema, RLS policies, RPCs, Superadmin console, and source data migration.
 
 ---
 
@@ -86,88 +86,303 @@ flowchart LR
 
 ---
 
-## 3. Schema for Isolation (supersedes product spec §8.1 where it overlaps)
+## 3. Canonical PostgreSQL Schema (Standalone)
 
-### 3.1 Foundation
+### 3.1 Extensions, Private Schema, Profiles & Catalog
 ```sql
-create schema if not exists private;              -- not added to the API "exposed schemas"
+create extension if not exists pg_trgm;
+
+create schema if not exists private;              -- NEVER added to PostgREST exposed schemas
 revoke all on schema private from anon, authenticated;
 
 create type public.app_role as enum ('candidate','moderator','support','superadmin');
 
+-- 1. User Profiles (1:1 synced via AFTER INSERT trigger on auth.users)
+create table public.profiles (
+  id                uuid primary key references auth.users(id) on delete cascade,
+  username          text unique not null,
+  full_name         text not null default '',
+  role              public.app_role not null default 'candidate',
+  status            text not null default 'active' check (status in ('active','suspended','deleted')),
+  phone             text,
+  city              text default 'Lahore',
+  timezone          text not null default 'Asia/Karachi',
+  preferred_theme   text not null default 'system' check (preferred_theme in ('system','kaghaz','lalten')),
+  show_urdu_default boolean not null default true,
+  active_exam_id    integer,
+  streak_days       integer not null default 0,
+  last_active_date  date,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+
+-- 2. Agencies & Exam (Job) Tracks
+create table public.agencies (
+  id         serial primary key,
+  slug       text unique not null,                -- 'ppsc', 'psca', 'fpsc', 'nts'
+  name       text not null,
+  short_name text not null
+);
+
+create table public.exams (
+  id                       serial primary key,
+  agency_id                integer not null references public.agencies(id) on delete restrict,
+  slug                     text unique not null,  -- e.g. 'ppsc-intelligence-officer-bs16'
+  title                    text not null,
+  short_title              text not null,
+  bps_scale                text not null default '',
+  category                 text not null default 'General',
+  description              text not null default '',
+  mock_total_questions     integer not null default 100,
+  mock_duration_minutes    integer not null default 90,
+  negative_marking_penalty numeric(4,2) not null default 0.25,
+  has_urdu                 boolean not null default false,
+  total_mcqs               integer not null default 0,
+  official_test_date       date,
+  is_published             boolean not null default true,
+  display_order            integer not null default 1,
+  created_at               timestamptz not null default now()
+);
+
 alter table public.profiles
-  alter column role drop default,
-  alter column role type public.app_role using role::public.app_role,
-  alter column role set default 'candidate',
-  add column status text not null default 'active' check (status in ('active','suspended','deleted')),
-  add column phone text,
-  add column timezone text not null default 'Asia/Karachi';
+  add constraint fk_profiles_active_exam
+  foreign key (active_exam_id) references public.exams(id) on delete set null;
+
+-- 3. Job-Scoped Syllabus Subjects (Composite key enforces Job <-> Subject isolation)
+create table public.subjects (
+  id              serial primary key,
+  exam_id         integer not null references public.exams(id) on delete restrict,
+  name            text not null,
+  slug            text not null,
+  syllabus_weight text not null default '',
+  mock_allocation integer not null default 0,
+  question_count  integer not null default 0,
+  display_order   integer not null default 1,
+  unique (exam_id, name),
+  unique (exam_id, slug),
+  unique (id, exam_id)
+);
+create index idx_subjects_exam_order on public.subjects(exam_id, display_order);
+
+-- 4. MCQs (Composite FK guarantees subject belongs to the exact same job)
+create table public.mcqs (
+  id                   bigserial primary key,
+  exam_id              integer not null references public.exams(id) on delete restrict,
+  subject_id           integer not null,
+  subject_seq          integer not null,
+  external_source_id   integer,
+  content_hash         text not null,             -- SHA-256 of normalized stem + correct answer
+  question             text not null,
+  question_urdu        text not null default '',
+  option_a             text not null,
+  option_b             text not null,
+  option_c             text not null default '',
+  option_d             text not null default '',
+  option_e             text not null default '',
+  correct_option       char(1) not null check (correct_option in ('A','B','C','D','E')),
+  correct_answer       text not null,
+  explanation_why_md   text not null default '',
+  explanation_extra_md text not null default '',
+  source_label         text not null default '',
+  source_url           text not null default '',
+  occurrence_count     integer not null default 1,
+  status               text not null default 'verified' check (status in ('verified','needs_review','archived')),
+  search_tsv           tsvector generated always as (
+    setweight(to_tsvector('english', coalesce(question, '')), 'A') ||
+    setweight(to_tsvector('english', coalesce(correct_answer, '')), 'B') ||
+    setweight(to_tsvector('english', coalesce(explanation_why_md, '')), 'C')
+  ) stored,
+  created_at           timestamptz not null default now(),
+  unique (id, exam_id),
+  unique (exam_id, external_source_id),
+  unique (exam_id, content_hash),
+  foreign key (subject_id, exam_id) references public.subjects(id, exam_id) on delete restrict
+);
+create index idx_mcqs_exam_subj_seq on public.mcqs(exam_id, subject_id, subject_seq) where status = 'verified';
+create index idx_mcqs_search_tsv    on public.mcqs using gin(search_tsv);
+create index idx_mcqs_question_trgm on public.mcqs using gin(question gin_trgm_ops);
+
+-- 5. Concept & Syllabus Guides
+create table public.concept_guides (
+  id            serial primary key,
+  exam_id       integer references public.exams(id) on delete set null, -- null = cross-job guide
+  slug          text unique not null,
+  title         text not null,
+  summary       text not null default '',
+  category      text not null default 'Syllabus',
+  content_md    text not null,
+  read_minutes  integer not null default 10,
+  is_published  boolean not null default true,
+  display_order integer not null default 1,
+  updated_at    timestamptz not null default now()
+);
 ```
 
-### 3.2 Job ↔ Job isolation with composite keys
+### 3.2 Job Enrollment, Sessions, Progress & Rollups (Strict Job ↔ Job Isolation)
 ```sql
--- A subject belongs to one job. An MCQ's subject must belong to the SAME job.
-alter table public.subjects add constraint subjects_id_exam_uk unique (id, exam_id);
-alter table public.mcqs     add constraint mcqs_id_exam_uk     unique (id, exam_id);
-alter table public.mcqs     add constraint mcqs_subject_same_exam_fk
-  foreign key (subject_id, exam_id) references public.subjects(id, exam_id);
+-- 6. User Job Enrollments ("My Jobs" + per-job roll number & targets)
+create table public.user_exam_enrollments (
+  user_id          uuid    not null references public.profiles(id) on delete cascade,
+  exam_id          integer not null references public.exams(id)    on delete restrict,
+  roll_seq         serial  not null,              -- renders admit-card roll no e.g. PPSC-IO-00427
+  test_date        date,
+  target_score     integer not null default 85 check (target_score between 33 and 100),
+  status           text not null default 'active' check (status in ('active','archived')),
+  prepare_defaults jsonb not null default '{}'::jsonb,
+  enrolled_at      timestamptz not null default now(),
+  last_active_at   timestamptz,
+  primary key (user_id, exam_id)
+);
 
--- Progress can only be filed under the MCQ's own job
-alter table public.user_mcq_progress add constraint ump_mcq_same_exam_fk
-  foreign key (mcq_id, exam_id) references public.mcqs(id, exam_id) on delete restrict;
+-- 7. Active & Historical Quiz Sessions (Prepare + Full/Mini Mocks)
+create table public.quiz_sessions (
+  id                 uuid primary key default gen_random_uuid(),
+  user_id            uuid    not null,
+  exam_id            integer not null,
+  mode               text    not null check (mode in ('prepare','mock_full','mock_mini')),
+  status             text    not null default 'active' check (status in ('active','completed','expired','abandoned')),
+  title              text    not null,
+  config             jsonb   not null default '{}'::jsonb,
+  negative_marking   boolean not null default false,
+  time_limit_seconds integer,                     -- null = untimed prepare session
+  active_seconds     integer not null default 0,  -- thinking time (supports pause-on-reveal)
+  started_at         timestamptz not null default now(),
+  expires_at         timestamptz,
+  submitted_at       timestamptz,
+  unique (id, user_id, exam_id),
+  foreign key (user_id, exam_id) references public.user_exam_enrollments(user_id, exam_id) on delete cascade
+);
+create index idx_quiz_sessions_user_exam on public.quiz_sessions(user_id, exam_id, started_at desc);
 
--- Sessions: replace question_ids BIGINT[] (arrays cannot be FK-checked) with a child table
-alter table public.quiz_sessions drop column if exists question_ids;
-alter table public.quiz_sessions add constraint qs_owner_exam_uk unique (id, user_id, exam_id);
-
+-- 8. Session Items (Replaces arrays; composite FK blocks cross-job MCQ leaks)
 create table public.session_items (
-  session_id     uuid    not null,
-  user_id        uuid    not null,
-  exam_id        integer not null,
-  seq_no         integer not null,
-  mcq_id         bigint  not null,
-  subject_id     integer not null,
-  option_layout  char(1)[] not null,          -- e.g. {C,A,D,B}
+  session_id      uuid    not null,
+  user_id         uuid    not null,
+  exam_id         integer not null,
+  seq_no          integer not null,
+  mcq_id          bigint  not null,
+  subject_id      integer not null,
+  option_layout   char(1)[] not null,             -- e.g. {C,A,D,B}
   selected_option char(1),
-  is_correct     boolean,
-  is_marked      boolean not null default false,
-  confidence     text check (confidence in ('sure','guess')),
-  time_spent_ms  integer,
-  answered_at    timestamptz,
+  is_correct      boolean,
+  is_marked       boolean not null default false,
+  confidence      text check (confidence in ('sure','guess')),
+  time_spent_ms   integer,
+  answered_at     timestamptz,
   primary key (session_id, seq_no),
   unique (session_id, mcq_id),
-  -- same user + same job as the session
   foreign key (session_id, user_id, exam_id) references public.quiz_sessions(id, user_id, exam_id) on delete cascade,
-  -- MCQ must belong to the session's job
   foreign key (mcq_id, exam_id) references public.mcqs(id, exam_id) on delete restrict
 );
-create index on public.session_items (user_id, exam_id, answered_at desc);
+create index idx_session_items_user_exam on public.session_items(user_id, exam_id, answered_at desc);
+
+-- 9. Completed Attempt Summaries
+create table public.quiz_attempts (
+  id                bigserial primary key,
+  session_id        uuid unique references public.quiz_sessions(id) on delete set null,
+  user_id           uuid    not null,
+  exam_id           integer not null,
+  mode              text    not null,
+  title             text    not null,
+  total_questions   integer not null,
+  attempted         integer not null,
+  correct           integer not null,
+  wrong             integer not null,
+  skipped           integer not null,
+  negative_marking  boolean not null,
+  penalty_per_wrong numeric(4,2) not null default 0.25,
+  raw_score         numeric(6,2) not null,
+  final_score       numeric(6,2) not null,
+  percentage        numeric(5,1) not null,
+  duration_seconds  integer not null default 0,
+  created_at        timestamptz not null default now(),
+  foreign key (user_id, exam_id) references public.user_exam_enrollments(user_id, exam_id) on delete cascade
+);
+create index idx_attempts_user_exam on public.quiz_attempts(user_id, exam_id, created_at desc);
+
+-- 10. Per-User × Per-Job MCQ Mastery & Spaced Repetition
+create table public.user_mcq_progress (
+  user_id             uuid    not null,
+  mcq_id              bigint  not null,
+  exam_id             integer not null,
+  bookmarked          boolean not null default false,
+  times_attempted     integer not null default 0,
+  times_correct       integer not null default 0,
+  times_wrong         integer not null default 0,
+  consecutive_correct integer not null default 0,
+  state               text    not null default 'unseen'
+                      check (state in ('unseen','correct1','wrong','recovering','mastered')),
+  seen_in_mock        boolean not null default false,
+  first_seen_at       timestamptz,
+  next_review_at      timestamptz,
+  user_note           text    not null default '',
+  updated_at          timestamptz not null default now(),
+  primary key (user_id, mcq_id),
+  foreign key (user_id, exam_id) references public.user_exam_enrollments(user_id, exam_id) on delete cascade,
+  foreign key (mcq_id, exam_id)  references public.mcqs(id, exam_id) on delete restrict
+);
+create index idx_ump_user_exam_state on public.user_mcq_progress(user_id, exam_id, state);
+create index idx_ump_review_due on public.user_mcq_progress(user_id, exam_id, next_review_at) where next_review_at is not null;
+
+-- 11. Fast Per-Job Rollup Tables (Read in <50ms by get_job_progress & User 360)
+create table public.user_exam_stats (
+  user_id         uuid    not null,
+  exam_id         integer not null,
+  seen            integer not null default 0,
+  mastered        integer not null default 0,
+  wrong_pool      integer not null default 0,
+  answers_total   integer not null default 0,
+  answers_correct integer not null default 0,
+  study_seconds   bigint  not null default 0,
+  mocks_taken     integer not null default 0,
+  last_mock_pct   numeric(5,1),
+  readiness       numeric(5,1) not null default 0,
+  updated_at      timestamptz not null default now(),
+  primary key (user_id, exam_id),
+  foreign key (user_id, exam_id) references public.user_exam_enrollments(user_id, exam_id) on delete cascade
+);
+
+create table public.user_subject_stats (
+  user_id         uuid    not null,
+  exam_id         integer not null,
+  subject_id      integer not null,
+  seen            integer not null default 0,
+  mastered        integer not null default 0,
+  answers_total   integer not null default 0,
+  answers_correct integer not null default 0,
+  primary key (user_id, exam_id, subject_id),
+  foreign key (user_id, exam_id)    references public.user_exam_enrollments(user_id, exam_id) on delete cascade,
+  foreign key (subject_id, exam_id) references public.subjects(id, exam_id) on delete restrict
+);
+
+create table public.user_daily_activity (
+  user_id uuid    not null,
+  exam_id integer not null,
+  day     date    not null,                       -- computed in Asia/Karachi
+  answers integer not null default 0,
+  correct integer not null default 0,
+  seconds integer not null default 0,
+  primary key (user_id, exam_id, day),
+  foreign key (user_id, exam_id) references public.user_exam_enrollments(user_id, exam_id) on delete cascade
+);
+
+-- 12. Crowdsourced MCQ Moderation Queue
+create table public.mcq_reports (
+  id          bigserial primary key,
+  mcq_id      bigint  not null references public.mcqs(id) on delete restrict,
+  reporter_id uuid    not null references public.profiles(id) on delete cascade,
+  reason      text    not null check (reason in ('wrong_answer','typo','duplicate','unclear','no_explanation','other')),
+  details     text    not null default '',
+  status      text    not null default 'open' check (status in ('open','resolved','dismissed')),
+  resolved_by uuid    references public.profiles(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  resolved_at timestamptz
+);
 ```
-> `session_items` replaces both `session_answers` (product spec) and `quiz_attempt_items` (blueprint). `quiz_attempts` stays as the **summary row** per finished session.
 
-### 3.3 Per-job keys on every progress table
-Every table below has `(user_id, exam_id)` at the start of its primary key or main index, and a FK to `user_exam_enrollments(user_id, exam_id)`. **You cannot have progress in a job you are not enrolled in.**
-
-| Table | Key | FK to enrollment |
-|---|---|---|
-| `user_exam_enrollments` | `(user_id, exam_id)` | n/a |
-| `user_mcq_progress` | `(user_id, mcq_id)` + `exam_id` (composite FK above) | ✅ `(user_id, exam_id)` |
-| `quiz_sessions` / `quiz_attempts` | `id` + `(user_id, exam_id)` | ✅ |
-| `user_exam_stats` | `(user_id, exam_id)` | ✅ |
-| `user_subject_stats` | `(user_id, exam_id, subject_id)` + FK `(subject_id, exam_id)` | ✅ |
-| `user_daily_activity` | `(user_id, exam_id, day)` with `day` computed in **Asia/Karachi** | ✅ |
-
-```sql
-alter table public.user_exam_stats add constraint ues_enrolled_fk
-  foreign key (user_id, exam_id) references public.user_exam_enrollments(user_id, exam_id) on delete cascade;
--- repeat for user_subject_stats, user_daily_activity, user_mcq_progress, quiz_sessions, quiz_attempts
-```
-
-### 3.4 Never hard-delete content (fixes a blueprint bug)
-The blueprint uses `ON DELETE CASCADE` from `mcqs` to attempt items and progress. **Deleting one MCQ would silently erase users' history.** We change it:
-- FKs to `mcqs` become `ON DELETE RESTRICT` (as above).
-- Removing an MCQ means `status = 'archived'`. Archived MCQs are excluded from new sessions but still show in old reviews.
-- The same applies to `exams` and `subjects`: archive with `is_published = false`, never delete.
+### 3.3 Never Hard-Delete Content
+- FKs to `mcqs`, `subjects`, and `exams` use `ON DELETE RESTRICT` so deleting a content item can **never** cascade-wipe candidate history.
+- Retiring an MCQ sets `status = 'archived'` (excluded from new sessions, preserved in past reviews). Retiring a job sets `is_published = false`.
 
 ---
 
@@ -456,8 +671,20 @@ Also add **Playwright E2E**: two browser contexts (User A, User B). Verify A's p
 
 ---
 
-## 9. Build Order (fits into product spec §14)
-1. **M1:** schema + `private` schema + helpers + RLS + composite FKs + pgTAP tests 1–8, 13–15 green.
+## 9. Source Content Inventory & ETL Pipeline (`etl/migrate_to_supabase.mjs`)
+
+Migrate the verified local SQLite and Markdown assets idempotently using `SUPABASE_SERVICE_ROLE_KEY` (outside Next.js runtime):
+1. **Verified Question Bank (`C:\Users\moizs\Videos\Zal pro\Web Pages\ppsc_intelligence_officer_mcqs.db` — `3,375` MCQs):**
+   - **PPSC Intelligence Officer (`BS-16`):** `2,154` MCQs across `10` syllabus subjects (`2,150` explanations, `1,762` Urdu translations, `100` mock MCQs, `90` min, `-0.25` negative marking).
+   - **PSCA Safe City Police Communication Officer (`PCO 2026`):** `1,221` deduplicated MCQs across `7` subjects (`254` IT & Networking, `613` Basic Computer/MS Office, `118` English, `79` Pakistan & Current Affairs, `63` Data Sciences, `56` Artificial Intelligence, `38` IQ & Analytical Reasoning; `1,221` explanations, `132` Urdu translations, `100` mock MCQs, `90` min, `0.00` negative marking).
+   - Map existing explanation text into `explanation_why_md` (sanitized Markdown), compute deterministic SHA-256 `content_hash` (preserving Unicode/Urdu `a-z0-9\u0600-\u06ff`), enforce intent-compatibility dedup guards (`stands for` vs `is a/an`, positive vs `NOT / except`), and assert `0` empty answers + `0` duplicate `content_hash` per job.
+2. **Concept & Syllabus Guides (`C:\Users\moizs\Videos\Zal pro\Past Papers\Concept_Guides\` — `6` Markdown guides):**
+   - `PSCA_Safe_City_PCO_2026_Syllabus_Guide.md`, `Computer_Science_One_Liner_Masterclass.md`, `PSCA_PCO_Past_Papers_2021_2025_Solved.md`, `PSCA_TestPoint_Past_Papers_MCQs.md`, `English_Concepts_Masterclass.md`, `Mathematics_Concepts_Masterclass.md`.
+
+---
+
+## 10. Build Order (fits into product spec §14)
+1. **M1:** schema + `private` schema + helpers + RLS + composite FKs + ETL (`3,375` MCQs + `6` guides) + pgTAP tests 1–8, 13–15 green.
 2. **M2–M4:** user RPCs on top (prepare, mock, progress), plus tests 3, 12.
 3. **M5:** admin console: MFA enrollment, `admin_*` RPCs, audit log, User 360, item analysis MVs, plus tests 9–11.
 4. Before launch: P0 items from Section 7.

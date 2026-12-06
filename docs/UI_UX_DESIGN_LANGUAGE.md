@@ -1,7 +1,8 @@
 # UI/UX Design Language: "Kashi & Kaghaz"
 
 > **Version:** 1.0 · **Date:** 6 Dec 2026 · **Stack:** Next.js 16 · Tailwind CSS v4 · `next/font/google` · Motion (`motion/react`) · Radix/shadcn primitives (**restyled, never default**)
-> **Supersedes:** visual sections of [NEXTJS_SUPABASE_PRODUCTION_BLUEPRINT.md §3.1](./NEXTJS_SUPABASE_PRODUCTION_BLUEPRINT.md) and [PRODUCT_RESEARCH_UX_SPEC.md §9.2](./PRODUCT_RESEARCH_UX_SPEC.md) (Inter, JetBrains Mono, generic slate/emerald are **dropped**).
+> **Read with:** [PRODUCT_RESEARCH_UX_SPEC.md](./PRODUCT_RESEARCH_UX_SPEC.md) (flows & interactions) · [SUPABASE_ISOLATION_SUPERADMIN_SPEC.md](./SUPABASE_ISOLATION_SUPERADMIN_SPEC.md) (backend & roles)
+> **Authority:** Single source of truth for typography, colors, surfaces, custom marks, and motion. Generic SaaS fonts (`Inter`, `JetBrains Mono`, `Space Grotesk`) and slate/emerald palettes are banned.
 > **Emoji in the product spec's wireframes are placeholders.** The final UI uses the custom marks in §7.
 
 ---
