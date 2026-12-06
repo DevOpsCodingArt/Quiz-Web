@@ -5,15 +5,9 @@ import { SampleMcqCard } from "./SampleMcqCard";
 
 interface HeroGazetteProps {
   sampleMcq: SampleMcq;
-  totalJobs: number;
-  totalMcqs: number;
 }
 
-export function HeroGazette({
-  sampleMcq,
-  totalJobs,
-  totalMcqs,
-}: HeroGazetteProps) {
+export function HeroGazette({ sampleMcq }: HeroGazetteProps) {
   return (
     <section className="mx-auto max-w-app px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-16 lg:pb-20">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
@@ -61,33 +55,33 @@ export function HeroGazette({
             </Button>
           </div>
 
-          {/* Crisp Editorial Ledger Strip */}
+          {/* Crisp Editorial Capability Strip */}
           <dl
             style={{ "--i": 4 } as CSSProperties}
-            className="grid grid-cols-3 gap-4 pt-6 mt-4 border-t border-rule max-w-lg"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 mt-4 border-t border-rule max-w-xl"
           >
             <div>
-              <dt className="text-caption font-ui uppercase text-ink-muted">
-                Active Tracks
+              <dt className="text-caption font-mono uppercase text-ink-muted">
+                Smart Pools
               </dt>
-              <dd className="text-num-l font-mono font-bold text-ink mt-1">
-                {String(totalJobs).padStart(2, "0")} Jobs
+              <dd className="text-ui font-ui font-semibold text-ink mt-1">
+                Unseen · Wrong · Mix
               </dd>
             </div>
             <div>
-              <dt className="text-caption font-ui uppercase text-ink-muted">
-                Verified Bank
+              <dt className="text-caption font-mono uppercase text-ink-muted">
+                Custom Pacing
               </dt>
-              <dd className="text-num-l font-mono font-bold text-ink mt-1">
-                {totalMcqs.toLocaleString()}
+              <dd className="text-ui font-ui font-semibold text-ink mt-1">
+                Your Count &amp; Timer
               </dd>
             </div>
             <div>
-              <dt className="text-caption font-ui uppercase text-ink-muted">
-                Tracking
+              <dt className="text-caption font-mono uppercase text-ink-muted">
+                Mistake Loop
               </dt>
-              <dd className="text-num-l font-mono font-bold text-ink mt-1">
-                Per-Job
+              <dd className="text-ui font-ui font-semibold text-ink mt-1">
+                2x Correct to Clear
               </dd>
             </div>
           </dl>

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 type Theme = "kaghaz" | "lalten";
 
+const STORAGE_KEY = "tayyari-theme";
 const THEME_EVENT = "tayyari-theme-change";
 
 function getThemeSnapshot(): Theme {
@@ -18,13 +19,42 @@ function getServerSnapshot(): Theme {
   return "kaghaz";
 }
 
+function applyThemeToDocument(next: Theme) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme-switching", "true");
+  root.setAttribute("data-theme", next);
+  root.style.colorScheme = next === "lalten" ? "dark" : "light";
+
+  // Force synchronous style recalc so all elements paint the new theme on the exact same frame
+  void root.offsetHeight;
+
+  window.requestAnimationFrame(() => {
+    root.removeAttribute("data-theme-switching");
+  });
+}
+
 function subscribeTheme(onStoreChange: () => void) {
   const mql = window.matchMedia("(prefers-color-scheme: dark)");
+
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY) return;
+    if (e.newValue === "kaghaz" || e.newValue === "lalten") {
+      applyThemeToDocument(e.newValue);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      document.documentElement.style.colorScheme = "";
+    }
+    onStoreChange();
+  };
+
   mql.addEventListener("change", onStoreChange);
   window.addEventListener(THEME_EVENT, onStoreChange);
+  window.addEventListener("storage", handleStorage);
+
   return () => {
     mql.removeEventListener("change", onStoreChange);
     window.removeEventListener(THEME_EVENT, onStoreChange);
+    window.removeEventListener("storage", handleStorage);
   };
 }
 
@@ -38,12 +68,12 @@ export function ThemeToggle() {
 
   function toggleTheme() {
     const next: Theme = isDark ? "kaghaz" : "lalten";
-    document.documentElement.setAttribute("data-theme", next);
     try {
-      localStorage.setItem("tayyari-theme", next);
+      localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Ignore storage errors in restricted browsing modes
     }
+    applyThemeToDocument(next);
     window.dispatchEvent(new Event(THEME_EVENT));
   }
 
@@ -57,12 +87,12 @@ export function ThemeToggle() {
           : "Switch to Lalten dark lantern theme"
       }
       title={isDark ? "Paper mode (Kaghaz)" : "Lantern mode (Lalten)"}
-      className="inline-flex items-center gap-2 min-h-10 px-3 rounded-sheet border border-rule bg-sheet text-ink-soft hover:text-ink hover:border-rule-strong transition-colors cursor-pointer"
+      className="inline-flex items-center justify-center size-10 rounded-bubble text-ink-soft hover:text-ink hover:bg-paper-hover transition-colors duration-100 cursor-pointer"
     >
       {/* Custom Lantern SVG mark */}
       <svg
-        width="18"
-        height="18"
+        width="20"
+        height="20"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -79,9 +109,6 @@ export function ThemeToggle() {
         <path d="M12 10v3" />
         {isDark && <circle cx="12" cy="11.5" r="1.5" fill="currentColor" />}
       </svg>
-      <span className="hidden sm:inline text-caption font-mono uppercase tracking-wider">
-        {isDark ? "Lalten" : "Kaghaz"}
-      </span>
     </button>
   );
 }

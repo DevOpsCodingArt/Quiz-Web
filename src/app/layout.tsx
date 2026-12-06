@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // Runs synchronously before first paint to prevent Kaghaz <-> Lalten flash
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("tayyari-theme");if(t==="kaghaz"||t==="lalten"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("tayyari-theme");if(t==="kaghaz"||t==="lalten"){var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t==="lalten"?"dark":"light";}}catch(e){}})();`;
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..700&family=Gulzar&family=Literata:opsz,wght@7..72,400..600&family=Martian+Mono:wdth,wght@87.5..112.5,500..700&family=Rozha+One&display=swap";

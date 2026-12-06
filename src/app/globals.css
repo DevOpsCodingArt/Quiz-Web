@@ -985,6 +985,14 @@
   }
 }
 
+/* Suppress color/surface transitions during active theme toggle so every element switches on the exact same paint frame */
+html[data-theme-switching="true"] *,
+html[data-theme-switching="true"] *::before,
+html[data-theme-switching="true"] *::after {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

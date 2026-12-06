@@ -4,20 +4,23 @@ import { BRAND } from "@/lib/brand";
 export function GazetteFooter() {
   return (
     <footer className="mt-auto border-t border-rule bg-sheet">
-      <div className="mx-auto max-w-app px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="font-display text-heading text-ink">{BRAND.name}</p>
+      <div className="mx-auto max-w-app px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+          <p className="font-display text-heading leading-none text-ink">{BRAND.name}</p>
           <p className="text-caption font-mono text-ink-muted uppercase">
             {BRAND.edition} · {BRAND.tagline}
           </p>
         </div>
 
-        <div className="flex items-center gap-5 text-ui text-ink-soft">
+        <nav
+          aria-label="Footer"
+          className="flex items-center gap-6 text-ui font-ui text-ink-soft"
+        >
           <a href="#jobs" className="hover:text-ink transition-colors">
             Open Jobs
           </a>
           <a href="#how-it-works" className="hover:text-ink transition-colors">
-            Methodology
+            How It Works
           </a>
           <Link
             href="/login"
@@ -25,7 +28,7 @@ export function GazetteFooter() {
           >
             Login
           </Link>
-        </div>
+        </nav>
       </div>
     </footer>
   );

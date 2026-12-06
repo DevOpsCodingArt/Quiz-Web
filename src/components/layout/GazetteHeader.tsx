@@ -42,9 +42,6 @@ export function GazetteHeader() {
           <span className="font-display text-display-m leading-none tracking-tight">
             {BRAND.name}
           </span>
-          <span className="hidden md:inline-block ml-1 pl-3 border-l border-rule text-caption font-mono uppercase text-ink-muted">
-            PPSC · PSCA
-          </span>
         </Link>
 
         {/* Minimal Editorial Nav */}

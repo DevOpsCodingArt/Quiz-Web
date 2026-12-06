@@ -28,7 +28,7 @@ export function AdmitJobCard({ job }: AdmitJobCardProps) {
   return (
     <Link
       href={`/login?job=${encodeURIComponent(job.slug)}`}
-      className={`group sheet-card border-t-3 ${ACCENT_BORDER[job.accent]} flex flex-col sm:flex-row overflow-hidden transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lifted`}
+      className={`group sheet-card border-t-3 ${ACCENT_BORDER[job.accent]} flex flex-col sm:flex-row overflow-hidden transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-lifted`}
     >
       {/* Main Admit-Card Body */}
       <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">

@@ -7,17 +7,12 @@ import { HowItWorksStrip } from "@/components/landing/HowItWorksStrip";
 
 export default async function HomePage() {
   const jobs = await getFeaturedJobs();
-  const totalMcqs = jobs.reduce((sum, job) => sum + job.totalMcqs, 0);
 
   return (
     <div className="min-h-dvh flex flex-col bg-kashi grain">
       <GazetteHeader />
       <main className="flex-1">
-        <HeroGazette
-          sampleMcq={FALLBACK_SAMPLE_MCQ}
-          totalJobs={jobs.length}
-          totalMcqs={totalMcqs}
-        />
+        <HeroGazette sampleMcq={FALLBACK_SAMPLE_MCQ} />
         <OpenJobsRail jobs={jobs} />
         <HowItWorksStrip />
       </main>
