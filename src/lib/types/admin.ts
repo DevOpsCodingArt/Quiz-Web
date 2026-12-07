@@ -137,6 +137,22 @@ export interface AdminUser360Payload {
     reason: string;
     created_at: string;
   }>;
+  login_stats?: {
+    logins_7d: number;
+    logins_30d: number;
+    total_events: number;
+    last_login_at: string | null;
+    last_ip?: string;
+  };
+  recent_user_activity?: Array<{
+    id: number;
+    event_type: string;
+    exam_id: number | null;
+    path: string;
+    ip_address?: string;
+    metadata: Record<string, unknown>;
+    created_at: string;
+  }>;
 }
 
 export interface AdminUserJobProgressPayload extends JobProgressPayload {

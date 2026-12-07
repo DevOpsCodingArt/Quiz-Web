@@ -62,8 +62,15 @@ export function AdminUser360Workspace({
   todayIso,
 }: AdminUser360WorkspaceProps) {
   const router = useRouter();
-  const { profile, enrollments, entitlements, reports_filed, recent_audit_trail } =
-    user360;
+  const {
+    profile,
+    enrollments,
+    entitlements,
+    reports_filed,
+    recent_audit_trail,
+    login_stats,
+    recent_user_activity = [],
+  } = user360;
 
   const [activeTab, setActiveTab] = useState<"progress" | "sessions" | "records">(
     "progress"
@@ -244,6 +251,20 @@ export function AdminUser360Workspace({
               · {profile.city} · Streak {profile.streak_days}d (best{" "}
               {profile.longest_streak_days}d)
             </p>
+            {login_stats && (
+              <p className="text-caption font-mono text-ink-soft">
+                Logins: <strong className="text-ink">{login_stats.logins_7d}</strong> (7d) ·{" "}
+                <strong className="text-ink">{login_stats.logins_30d}</strong> (30d) ·{" "}
+                Last login:{" "}
+                <strong className="text-ink">
+                  {login_stats.last_login_at
+                    ? login_stats.last_login_at.slice(0, 16).replace("T", " ")
+                    : "Never"}
+                </strong>{" "}
+                {login_stats.last_ip ? `(${login_stats.last_ip}) ` : ""}·{" "}
+                {login_stats.total_events} tracked actions
+              </p>
+            )}
             <p className="text-caption font-mono text-ink-muted">
               UUID: {profile.id}
             </p>
@@ -587,9 +608,64 @@ export function AdminUser360Workspace({
         </div>
       )}
 
-      {/* Tab 3: Entitlements, Reports & Audit Trail */}
+      {/* Tab 3: Logins, Activity, Entitlements, Reports & Audit Trail */}
       {activeTab === "records" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="space-y-5">
+          {/* Login & Activity Logins Section */}
+          <section className="sheet-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+              <h3 className="text-ui font-semibold text-ink">
+                User Login &amp; Activity History ({recent_user_activity.length})
+              </h3>
+              <Link
+                href="/admin/audit"
+                className="text-caption font-ui font-semibold text-lapis hover:underline"
+              >
+                Open Full Interest Telemetry →
+              </Link>
+            </div>
+            {recent_user_activity.length === 0 ? (
+              <p className="text-caption text-ink-muted">No login or activity events recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-rule bg-sunk text-caption font-mono uppercase text-ink-muted">
+                      <th className="py-2 px-3">Timestamp</th>
+                      <th className="py-2 px-3">Action</th>
+                      <th className="py-2 px-3">IP Address</th>
+                      <th className="py-2 px-3">Details / Path</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rule text-caption">
+                    {recent_user_activity.map((ev) => (
+                      <tr key={ev.id}>
+                        <td className="py-2 px-3 font-mono text-ink-muted whitespace-nowrap">
+                          {ev.created_at.slice(0, 16).replace("T", " ")}
+                        </td>
+                        <td className="py-2 px-3 font-mono font-semibold text-lapis uppercase whitespace-nowrap">
+                          {ev.event_type.replace("_", " ")}
+                        </td>
+                        <td className="py-2 px-3 font-mono text-ink-soft whitespace-nowrap">
+                          {ev.ip_address || "—"}
+                        </td>
+                        <td className="py-2 px-3">
+                          {ev.path && <code className="mr-2 text-ink-soft">{ev.path}</code>}
+                          {ev.metadata && Object.keys(ev.metadata).length > 0 && (
+                            <code className="text-ink-muted break-all">
+                              {JSON.stringify(ev.metadata)}
+                            </code>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <section className="sheet-card p-4 space-y-3">
             <h3 className="text-ui font-semibold text-ink border-b border-rule pb-2">
               Entitlements ({entitlements.length})
@@ -662,6 +738,7 @@ export function AdminUser360Workspace({
               </ul>
             )}
           </section>
+          </div>
         </div>
       )}
 

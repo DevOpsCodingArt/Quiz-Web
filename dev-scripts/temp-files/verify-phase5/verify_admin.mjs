@@ -85,7 +85,7 @@ const pages = [
   { path: "/admin/mcqs", mustContain: "MCQ Bank" },
   { path: "/admin/mcqs/reports", mustContain: "MCQ Reports Triage" },
   { path: "/admin/mcqs/psychometrics", mustContain: "Item Psychometrics" },
-  { path: "/admin/audit", mustContain: "Immutable Staff Audit Log" },
+  { path: "/admin/audit", mustContain: "Audit Logs &amp; User Interest Telemetry" },
 ];
 
 for (const pg of pages) {
@@ -100,4 +100,51 @@ for (const pg of pages) {
   console.log(`   GET ${pg.path}: HTTP 200 ✓`);
 }
 
-console.log("ALL 9 SUPERADMIN CONTROL ROOM PAGES VERIFIED LIVE WITH EMAIL+PASSWORD.");
+// 3. Fire a real PostgREST log_user_activity('login') call to verify auto IP capture
+const { error: logErr } = await cand.sb.rpc("log_user_activity", {
+  p_event_type: "login",
+  p_exam_id: null,
+  p_path: "/login",
+  p_metadata: { method: "password", verify_test: true },
+});
+if (logErr) throw new Error(`log_user_activity failed: ${logErr.message}`);
+
+// 4. Verify User Activity Telemetry & Engagement Summary RPCs
+const { data: engData, error: engErr } = await admin.sb.rpc("admin_get_user_engagement_summary", {
+  p_limit: 50,
+});
+if (engErr || !Array.isArray(engData?.candidates) || engData.candidates.length === 0) {
+  throw new Error(`admin_get_user_engagement_summary failed: ${engErr?.message}`);
+}
+const topLead = engData.candidates[0];
+console.log(
+  `3. admin_get_user_engagement_summary (${engData.candidates.length} candidates, top=${topLead.username} score=${topLead.interest_score} last_ip=${topLead.last_ip}) ✓`
+);
+
+const { data: actData, error: actErr } = await admin.sb.rpc("admin_list_user_activity", {
+  p_user_id: cand.userId,
+  p_event_type: "login",
+  p_query: "",
+  p_limit: 5,
+  p_offset: 0,
+});
+if (actErr || !Array.isArray(actData?.events) || actData.events.length === 0) {
+  throw new Error(`admin_list_user_activity(login) failed: ${actErr?.message}`);
+}
+const latestIp = actData.events[0]?.ip_address || "";
+if (!latestIp) {
+  throw new Error("Expected non-empty auto-captured ip_address on latest login event!");
+}
+console.log(`4. admin_list_user_activity(login): ${actData.total} login events, auto-captured IP=${latestIp} ✓`);
+
+const { data: u360Data, error: u360Err } = await admin.sb.rpc("admin_get_user_360", {
+  p_user_id: cand.userId,
+});
+if (u360Err || !u360Data?.login_stats?.last_ip) {
+  throw new Error(`admin_get_user_360 login_stats.last_ip missing: ${u360Err?.message}`);
+}
+console.log(
+  `5. admin_get_user_360 login_stats (7d=${u360Data.login_stats.logins_7d}, last_ip=${u360Data.login_stats.last_ip}, events=${u360Data.recent_user_activity.length}) ✓`
+);
+
+console.log("ALL 9 SUPERADMIN CONTROL ROOM PAGES + TELEMETRY VERIFIED LIVE.");

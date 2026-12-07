@@ -13,6 +13,21 @@ export async function GET(request: Request) {
     if (supabase) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
+        try {
+          const reqIp =
+            request.headers.get("cf-connecting-ip") ||
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+            request.headers.get("x-real-ip") ||
+            "";
+          await supabase.rpc("log_user_activity", {
+            p_event_type: "login",
+            p_exam_id: null,
+            p_path: safeNext,
+            p_metadata: { method: "callback", ...(reqIp ? { ip: reqIp } : {}) },
+          });
+        } catch {
+          // Non-blocking
+        }
         return NextResponse.redirect(`${origin}${safeNext}`);
       }
     }

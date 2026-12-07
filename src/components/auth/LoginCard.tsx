@@ -76,6 +76,23 @@ export function LoginCard({ selectedJobSlug, redirectTo }: LoginCardProps) {
         return;
       }
 
+      // Record login activity for Superadmin engagement analytics (non-blocking)
+      try {
+        await supabase.rpc("log_user_activity", {
+          p_event_type: "login",
+          p_exam_id: null,
+          p_path: "/login",
+          p_metadata: {
+            method: "password",
+            selected_job: selectedJobSlug || null,
+            viewport: `${window.innerWidth}x${window.innerHeight}`,
+            tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Karachi",
+          },
+        });
+      } catch {
+        // Never block login flow
+      }
+
       // Safe relative redirect check (blocks open redirects)
       const safeNext =
         redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//")

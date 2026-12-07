@@ -17,6 +17,16 @@ export function SignOutButton() {
     try {
       if (hasSupabaseEnv()) {
         const supabase = createSupabaseBrowserClient();
+        try {
+          await supabase.rpc("log_user_activity", {
+            p_event_type: "logout",
+            p_exam_id: null,
+            p_path: "",
+            p_metadata: {},
+          });
+        } catch {
+          // Non-blocking
+        }
         await supabase.auth.signOut();
       }
       router.push("/login");
