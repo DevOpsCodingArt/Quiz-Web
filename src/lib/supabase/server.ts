@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export function hasSupabaseServerEnv(): boolean {
@@ -19,6 +20,9 @@ export async function createSupabaseServerClient() {
     return null;
   }
 
+  // Stop Next.js runtime App Shell prerenders before reading cookies or running
+  // GoTrueClient's synchronous Date.now() session expiry check.
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient(url, anonKey, {

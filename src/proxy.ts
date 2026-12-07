@@ -14,12 +14,40 @@ function isPathOrChild(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+}
+
+function redirectToLogin(request: NextRequest, pathname: string): NextResponse {
+  const loginUrl = new URL("/login", request.url);
+  loginUrl.searchParams.set("next", pathname);
+  return NextResponse.redirect(loginUrl);
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Sign-up page is intentionally disabled; redirect any direct hit to /login
   if (isPathOrChild(pathname, "/signup")) {
     return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  const isAdminRoute = isPathOrChild(pathname, "/admin");
+  const isCandidateProtected = CANDIDATE_PROTECTED_PREFIXES.some((prefix) =>
+    isPathOrChild(pathname, prefix)
+  );
+
+  // Skip Supabase Auth network roundtrips on public routes and anonymous requests
+  if (!isAdminRoute && !isCandidateProtected) {
+    return NextResponse.next({ request });
+  }
+
+  if (!hasSupabaseAuthCookie(request)) {
+    return isAdminRoute
+      ? new NextResponse("Not Found", { status: 404 })
+      : redirectToLogin(request, pathname);
   }
 
   let response = NextResponse.next({ request });
@@ -54,7 +82,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAdminRoute = isPathOrChild(pathname, "/admin");
   if (isAdminRoute) {
     if (!user) {
       return new NextResponse("Not Found", { status: 404 });
@@ -75,14 +102,8 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  const isCandidateProtected = CANDIDATE_PROTECTED_PREFIXES.some((prefix) =>
-    isPathOrChild(pathname, prefix)
-  );
-
-  if (isCandidateProtected && !user) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+  if (!user) {
+    return redirectToLogin(request, pathname);
   }
 
   return response;

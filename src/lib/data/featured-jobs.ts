@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { cacheLife, cacheTag } from "next/cache";
 
 export type AgencyAccent = "ppsc" | "psca" | "fpsc" | "nts";
 
@@ -95,11 +96,16 @@ function normalizeAccent(slug: string | null | undefined): AgencyAccent {
 
 export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
   "use cache";
+  cacheTag("featured-jobs");
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !anonKey) return FALLBACK_JOBS;
+  if (!url || !anonKey) {
+    cacheLife("minutes");
+    return FALLBACK_JOBS;
+  }
 
   try {
     const supabase = createClient(url, anonKey, {
@@ -116,9 +122,11 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
       .limit(6);
 
     if (error || !data || data.length === 0) {
+      cacheLife("minutes");
       return FALLBACK_JOBS;
     }
 
+    cacheLife("hours");
     return data.map((row) => {
       const agency = Array.isArray(row.agencies)
         ? row.agencies[0]
@@ -141,6 +149,7 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
       };
     });
   } catch {
+    cacheLife("minutes");
     return FALLBACK_JOBS;
   }
 }
