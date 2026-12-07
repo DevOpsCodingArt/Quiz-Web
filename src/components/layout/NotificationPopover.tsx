@@ -209,23 +209,6 @@ export function NotificationPopover({
     }
   }
 
-  async function dismissItem(item: NotificationItem) {
-    setItems((prev) => prev.filter((it) => it.uid !== item.uid));
-    if (!item.is_read) {
-      setUnreadCount((c) => Math.max(0, c - 1));
-    }
-    try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.rpc("dismiss_notification", {
-        p_source: item.source,
-        p_id: item.raw_id,
-      });
-      void refreshFeed(true);
-    } catch {
-      // Non-blocking
-    }
-  }
-
   async function markAllRead() {
     if (unreadCount === 0) return;
     setItems((prev) => prev.map((it) => ({ ...it, is_read: true })));
@@ -387,17 +370,9 @@ export function NotificationPopover({
                           onClick={() => void markRead(n, false)}
                           className="text-caption font-mono text-lapis hover:underline cursor-pointer"
                         >
-                          Read
+                          Mark as read
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => void dismissItem(n)}
-                        aria-label={`Dismiss notification ${n.title}`}
-                        className="text-caption font-mono text-ink-muted hover:text-sindoor cursor-pointer"
-                      >
-                        ✕
-                      </button>
                     </div>
                   </div>
                 </div>

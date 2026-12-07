@@ -40,7 +40,11 @@ export function CandidateNotificationsInbox({
   const [hasMore, setHasMore] = useState(initialPayload.has_more);
   const [loading, setLoading] = useState(false);
 
-  async function fetchPage(nextFilter: NotificationFilterTab, offset: number, append: boolean) {
+  async function fetchPage(
+    nextFilter: NotificationFilterTab,
+    offset: number,
+    append: boolean
+  ) {
     setLoading(true);
     try {
       const supabase = createSupabaseBrowserClient();
@@ -89,20 +93,6 @@ export function CandidateNotificationsInbox({
     window.dispatchEvent(new Event("tayyari:notif-refresh"));
   }
 
-  async function handleDismiss(item: NotificationItem) {
-    setItems((prev) => prev.filter((it) => it.uid !== item.uid));
-    setTotal((t) => Math.max(0, t - 1));
-    if (!item.is_read) {
-      setUnreadCount((c) => Math.max(0, c - 1));
-    }
-    const supabase = createSupabaseBrowserClient();
-    await supabase.rpc("dismiss_notification", {
-      p_source: item.source,
-      p_id: item.raw_id,
-    });
-    window.dispatchEvent(new Event("tayyari:notif-refresh"));
-  }
-
   async function handleMarkAllRead() {
     if (unreadCount === 0) return;
     setItems((prev) => prev.map((it) => ({ ...it, is_read: true })));
@@ -125,19 +115,11 @@ export function CandidateNotificationsInbox({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {unreadCount > 0 && (
-            <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
-              Mark all read ({unreadCount})
-            </Button>
-          )}
-          <Link
-            href="/profile#notif-prefs"
-            className="text-caption font-ui font-semibold text-lapis hover:underline"
-          >
-            Notification Preferences →
-          </Link>
-        </div>
+        {unreadCount > 0 && (
+          <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
+            Mark all as read ({unreadCount})
+          </Button>
+        )}
       </div>
 
       {/* Category Index Tabs */}
@@ -167,7 +149,7 @@ export function CandidateNotificationsInbox({
       ) : items.length === 0 ? (
         <JaaliEmptyState
           title="No Notifications in This View"
-          description="You are caught up here. Check All or adjust your notification preferences in Profile."
+          description="You are caught up here."
         />
       ) : (
         <div className="space-y-3">
@@ -243,24 +225,15 @@ export function CandidateNotificationsInbox({
                     ))}
                 </div>
 
-                <div className="flex items-center gap-3 ml-auto">
-                  {!item.is_read && (
-                    <button
-                      type="button"
-                      onClick={() => void handleMarkRead(item, false)}
-                      className="text-caption font-ui font-semibold text-lapis hover:underline cursor-pointer"
-                    >
-                      Mark read
-                    </button>
-                  )}
+                {!item.is_read && (
                   <button
                     type="button"
-                    onClick={() => void handleDismiss(item)}
-                    className="text-caption font-ui text-ink-muted hover:text-sindoor cursor-pointer"
+                    onClick={() => void handleMarkRead(item, false)}
+                    className="ml-auto text-caption font-ui font-semibold text-lapis hover:underline cursor-pointer"
                   >
-                    Dismiss
+                    Mark as read
                   </button>
-                </div>
+                )}
               </div>
             </article>
           ))}

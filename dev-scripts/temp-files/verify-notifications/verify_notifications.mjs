@@ -65,6 +65,22 @@ const admin = await signIn(env, "superadmin@tayyari.pk", "TayyariAdmin#2026");
 const cand1 = await signIn(env, "candidate@tayyari.pk", "TayyariUser#2026");
 const cand2 = await signIn(env, "ayesha.khan@tayyari.pk", "DemoUser#2026");
 
+// Clean any stale E2E pending profile change request from an interrupted run before SSR checks
+const { data: prePending } = await admin.sb.rpc("admin_list_profile_change_requests", {
+  p_status: "pending",
+  p_limit: 50,
+  p_offset: 0,
+});
+for (const oldReq of (prePending?.requests || []).filter(
+  (r) => r.user_id === cand1.userId && String(r.reason || "").includes("E2E")
+)) {
+  await admin.sb.rpc("admin_resolve_profile_change_request", {
+    p_request_id: oldReq.id,
+    p_decision: "rejected",
+    p_admin_note: "Cleaned up stale interrupted E2E run",
+  });
+}
+
 // 1. SSR route cloaking & rendering checks
 const anonRes = await fetch(`${baseUrl}/admin/notifications`, { redirect: "manual" });
 assert(anonRes.status === 404, `Anon /admin/notifications should be 404, got ${anonRes.status}`);
@@ -91,8 +107,10 @@ const inboxRes = await fetch(`${baseUrl}/notifications`, {
 });
 const inboxHtml = await inboxRes.text();
 assert(
-  inboxRes.status === 200 && inboxHtml.includes("Updates &amp; Notifications"),
-  `Candidate /notifications failed: HTTP ${inboxRes.status}`
+  inboxRes.status === 200 &&
+    inboxHtml.includes("Updates &amp; Notifications") &&
+    !inboxHtml.includes("Notification Preferences"),
+  `Candidate /notifications failed or still shows Notification Preferences: HTTP ${inboxRes.status}`
 );
 
 const profRes = await fetch(`${baseUrl}/profile`, {
@@ -101,10 +119,31 @@ const profRes = await fetch(`${baseUrl}/profile`, {
 });
 const profHtml = await profRes.text();
 assert(
-  profRes.status === 200 && profHtml.includes("Notification &amp; Update Preferences"),
-  `Candidate /profile missing notif prefs: HTTP ${profRes.status}`
+  profRes.status === 200 &&
+    profHtml.includes("Candidate Identity") &&
+    profHtml.includes("Full Name (locked)") &&
+    profHtml.includes("Username (locked)") &&
+    profHtml.includes("Email (locked)") &&
+    profHtml.includes("Phone (locked)") &&
+    profHtml.includes("City (locked)") &&
+    profHtml.includes("Request Profile Change") &&
+    profHtml.includes("Active Passes &amp; Plan Status") &&
+    !profHtml.includes("Notification &amp; Update Preferences") &&
+    !profHtml.includes("Data, Per-Job Reset &amp; Privacy") &&
+    !profHtml.includes("#notif-prefs"),
+  `Candidate /profile locked-identity & removed-cards check failed: HTTP ${profRes.status}`
 );
-console.log("1. Cloaking & SSR page checks (/admin/notifications, /notifications, /profile) ✓");
+
+const adminUsersRes = await fetch(`${baseUrl}/admin/users`, {
+  headers: { cookie: admin.cookie },
+  redirect: "manual",
+});
+const adminUsersHtml = await adminUsersRes.text();
+assert(
+  adminUsersRes.status === 200 && adminUsersHtml.includes("Profile Change Requests"),
+  `Admin /admin/users missing Profile Change Requests tab: HTTP ${adminUsersRes.status}`
+);
+console.log("1. Cloaking & SSR page checks (/admin/notifications, /admin/users, /notifications, /profile) ✓");
 
 // 2. Security & URL Validation checks
 const { error: candSendErr } = await cand1.sb.rpc("admin_send_notification", {
@@ -128,7 +167,35 @@ const { error: xssUrlErr } = await admin.sb.rpc("admin_send_notification", {
   },
 });
 assert(Boolean(xssUrlErr), "Invalid javascript: URL must be rejected");
-console.log("2. RBAC guard & action_url sanitization ✓");
+
+const { error: prefsRevokedErr } = await cand1.sb.rpc("update_my_notification_prefs", {
+  p_prefs: { exam_alert: false },
+});
+assert(Boolean(prefsRevokedErr), "Candidate must be blocked from opting out via update_my_notification_prefs");
+
+const { error: directUsernameErr } = await cand1.sb
+  .from("profiles")
+  .update({ username: "hacked_username_check" })
+  .eq("id", cand1.userId);
+assert(Boolean(directUsernameErr), "Candidate must not update username directly");
+
+const { error: directNameErr } = await cand1.sb
+  .from("profiles")
+  .update({ full_name: "Hacked Name" })
+  .eq("id", cand1.userId);
+assert(Boolean(directNameErr), "Candidate must not update full_name directly");
+
+const { data: origProf } = await cand1.sb
+  .from("profiles")
+  .select("full_name, preferred_theme")
+  .eq("id", cand1.userId)
+  .single();
+const { error: themeAllowedErr } = await cand1.sb
+  .from("profiles")
+  .update({ preferred_theme: origProf?.preferred_theme || "light" })
+  .eq("id", cand1.userId);
+assert(!themeAllowedErr, `Candidate must still be able to update preferred_theme: ${themeAllowedErr?.message}`);
+console.log("2. RBAC, notification-opt-out revocation, identity column lock & action_url sanitization ✓");
 
 // 3. Single-User Direct Notification + Idempotency + Isolation + Read/Click Tracking
 const createdCampaignIds = [];
@@ -224,10 +291,17 @@ assert(
   "Cand2 missing pinned broadcast banner"
 );
 
-// Cand1 dismisses; Cand2 still keeps it
-await cand1.sb.rpc("dismiss_notification", { p_source: "broadcast", p_id: b1.broadcast_id });
-const { data: c1AfterDismiss } = await cand1.sb.rpc("get_my_notifications", { p_limit: 15, p_offset: 0, p_filter: "all" });
-assert(!(c1AfterDismiss?.pinned_banners || []).some((b) => b.raw_id === b1.broadcast_id), "Dismissed banner still returned for Cand1");
+// Cand1 marks pinned banner as read (single action); banner hides for Cand1 while Cand2 keeps it
+await cand1.sb.rpc("mark_notification_read", {
+  p_source: "broadcast",
+  p_id: b1.broadcast_id,
+  p_clicked: false,
+});
+const { data: c1AfterRead } = await cand1.sb.rpc("get_my_notifications", { p_limit: 15, p_offset: 0, p_filter: "all" });
+assert(
+  !(c1AfterRead?.pinned_banners || []).some((b) => b.raw_id === b1.broadcast_id),
+  "Marked-as-read pinned banner still returned in pinned_banners for Cand1"
+);
 
 // Edit / Follow-up Update propagates immediately to Cand2
 const updatedTitle = `${broadcastTitle} — Live Fixed`;
@@ -275,9 +349,6 @@ for (const cid of createdCampaignIds) {
   });
 }
 
-// Also mark direct notification dismissed for cand1 after archive so demo inbox stays spotless
-await cand1.sb.rpc("dismiss_notification", { p_source: "direct", p_id: matchedDirect.raw_id });
-
 const { data: campList } = await admin.sb.rpc("admin_list_notification_campaigns", {
   p_audience_type: null,
   p_kind: null,
@@ -287,5 +358,89 @@ const { data: campList } = await admin.sb.rpc("admin_list_notification_campaigns
 });
 assert((campList?.campaigns || []).some((c) => c.id === b1.campaign_id && c.effective_status === "archived"), "Campaigns ledger did not reflect archived status");
 
-console.log("4. O(1) Broadcast, Pinned Banner, Dismiss Isolation, Live Update, Job Notice Sync & Cleanup ✓");
-console.log("ALL NOTIFICATION SYSTEM E2E & ISOLATION CHECKS PASSED.");
+console.log("4. O(1) Broadcast, Pinned Banner Read-Clear, Live Update, Job Notice Sync & Cleanup ✓");
+
+// 5. Locked Profile Change Request -> Superadmin Approval -> Automatic Notification E2E
+const originalName = origProf?.full_name || "Hamza Tariq";
+
+const { data: reqCreated, error: reqCreateErr } = await cand1.sb.rpc("request_profile_change", {
+  p_payload: {
+    full_name: "E2E Verified Candidate",
+    reason: "E2E verification of admin profile approval workflow",
+  },
+});
+assert(!reqCreateErr && reqCreated?.id, `request_profile_change failed: ${reqCreateErr?.message}`);
+
+const { error: dupPendingErr } = await cand1.sb.rpc("request_profile_change", {
+  p_payload: { full_name: "Second Pending Should Block", reason: "Duplicate test" },
+});
+assert(Boolean(dupPendingErr), "Second concurrent pending profile change request must be rejected");
+
+const { error: candResolveErr } = await cand1.sb.rpc("admin_resolve_profile_change_request", {
+  p_request_id: reqCreated.id,
+  p_decision: "approved",
+  p_admin_note: "Self-approval attempt",
+});
+assert(Boolean(candResolveErr), "Candidate must be blocked from resolving profile change requests");
+
+const { data: pendingList, error: listErr } = await admin.sb.rpc("admin_list_profile_change_requests", {
+  p_status: "pending",
+  p_limit: 20,
+  p_offset: 0,
+});
+assert(
+  !listErr && (pendingList?.requests || []).some((r) => r.id === reqCreated.id),
+  "Superadmin pending list missing newly submitted profile change request"
+);
+
+const { error: approveErr } = await admin.sb.rpc("admin_resolve_profile_change_request", {
+  p_request_id: reqCreated.id,
+  p_decision: "approved",
+  p_admin_note: "Approved in E2E verification",
+});
+assert(!approveErr, `Superadmin approval failed: ${approveErr?.message}`);
+
+const { data: updatedProf } = await cand1.sb
+  .from("profiles")
+  .select("full_name")
+  .eq("id", cand1.userId)
+  .single();
+assert(updatedProf?.full_name === "E2E Verified Candidate", "Profile full_name was not updated after approval");
+
+const { data: c1NotifAfterApprove } = await cand1.sb.rpc("get_my_notifications", {
+  p_limit: 10,
+  p_offset: 0,
+  p_filter: "personal",
+});
+const approvalNotif = (c1NotifAfterApprove?.items || []).find(
+  (n) => n.title === "Profile change request approved" && n.is_read === false
+);
+assert(Boolean(approvalNotif), "Candidate did not receive automatic notification on approval");
+
+const { data: u360After } = await admin.sb.rpc("admin_get_user_360", { p_user_id: cand1.userId });
+assert(
+  (u360After?.profile_change_requests || []).some((r) => r.id === reqCreated.id && r.status === "approved"),
+  "User-360 payload missing resolved profile_change_requests history"
+);
+
+// Cleanly restore original candidate name via admin-resolved request and mark notifications read
+const { data: restoreReq, error: restoreReqErr } = await cand1.sb.rpc("request_profile_change", {
+  p_payload: { full_name: originalName, reason: "Restore original name after E2E" },
+});
+assert(!restoreReqErr && restoreReq?.id, `Restore request failed: ${restoreReqErr?.message}`);
+await admin.sb.rpc("admin_resolve_profile_change_request", {
+  p_request_id: restoreReq.id,
+  p_decision: "approved",
+  p_admin_note: "Restored demo name",
+});
+const { data: c1RestoreNotifs } = await cand1.sb.rpc("get_my_notifications", {
+  p_limit: 10,
+  p_offset: 0,
+  p_filter: "personal",
+});
+for (const item of (c1RestoreNotifs?.items || []).filter((n) => !n.is_read && n.title.includes("Profile change"))) {
+  await cand1.sb.rpc("mark_notification_read", { p_source: "direct", p_id: item.raw_id, p_clicked: false });
+}
+
+console.log("5. Locked Identity Request -> Superadmin Approve -> Auto-Notification -> Restore ✓");
+console.log("ALL NOTIFICATION SYSTEM & PROFILE LOCK E2E CHECKS PASSED.");

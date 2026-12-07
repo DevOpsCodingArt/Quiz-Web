@@ -2,16 +2,12 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentAccount } from "@/lib/auth/session";
-import { getMyJobsList } from "@/lib/data/candidate";
 import {
   ProfileWorkspace,
   type EntitlementItem,
+  type ProfileChangeRequestItem,
   type ProfileData,
 } from "@/components/profile/ProfileWorkspace";
-import {
-  DEFAULT_NOTIFICATION_PREFS,
-  type NotificationPrefs,
-} from "@/lib/types/notifications";
 
 function ProfileSkeleton() {
   return (
@@ -30,11 +26,11 @@ async function ProfileContent() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login");
 
-  const [profRes, entRes, myJobs] = await Promise.all([
+  const [profRes, entRes, reqRes] = await Promise.all([
     supabase
       .from("profiles")
       .select(
-        "id, username, email, full_name, phone, city, preferred_theme, show_urdu_default, notification_prefs, streak_days, longest_streak_days, deletion_requested_at"
+        "id, username, email, full_name, phone, city, preferred_theme, show_urdu_default, streak_days, longest_streak_days"
       )
       .eq("id", account.id)
       .maybeSingle(),
@@ -43,11 +39,17 @@ async function ProfileContent() {
       .select("id, plan, status, valid_from, valid_until, exams(title)")
       .eq("user_id", account.id)
       .order("valid_until", { ascending: false }),
-    getMyJobsList(),
+    supabase
+      .from("profile_change_requests")
+      .select(
+        "id, requested_full_name, requested_username, requested_email, requested_phone, requested_city, reason, status, admin_note, reviewed_at, created_at"
+      )
+      .eq("user_id", account.id)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
   const raw = profRes.data;
-  const rawPrefs = (raw?.notification_prefs ?? {}) as Partial<NotificationPrefs>;
   const profile: ProfileData = {
     id: account.id,
     username: raw?.username ?? account.username,
@@ -60,15 +62,8 @@ async function ProfileContent() {
         ? raw.preferred_theme
         : "system",
     show_urdu_default: Boolean(raw?.show_urdu_default),
-    notification_prefs: {
-      announcements: rawPrefs.announcements ?? DEFAULT_NOTIFICATION_PREFS.announcements,
-      product_updates: rawPrefs.product_updates ?? DEFAULT_NOTIFICATION_PREFS.product_updates,
-      exam_alerts: rawPrefs.exam_alerts ?? DEFAULT_NOTIFICATION_PREFS.exam_alerts,
-      due_reviews: rawPrefs.due_reviews ?? DEFAULT_NOTIFICATION_PREFS.due_reviews,
-    },
     streak_days: raw?.streak_days ?? 0,
     longest_streak_days: raw?.longest_streak_days ?? 0,
-    deletion_requested_at: raw?.deletion_requested_at ?? null,
   };
 
   const entitlements: EntitlementItem[] = (entRes.data ?? []).map((e) => {
@@ -83,11 +78,13 @@ async function ProfileContent() {
     };
   });
 
+  const changeRequests = (reqRes.data ?? []) as ProfileChangeRequestItem[];
+
   return (
     <ProfileWorkspace
       profile={profile}
       entitlements={entitlements}
-      enrolledJobs={myJobs}
+      changeRequests={changeRequests}
     />
   );
 }

@@ -14,6 +14,11 @@ import { JobProgressDashboard } from "@/components/progress/JobProgressDashboard
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { SendUserNotificationModal } from "@/components/admin/notifications/SendUserNotificationModal";
+import {
+  ProfileChangeDiffList,
+  ResolveProfileChangeDialog,
+  type ResolveTarget,
+} from "@/components/admin/ProfileChangeRequestsPanel";
 
 interface AdminUser360WorkspaceProps {
   whoami: AdminWhoAmI;
@@ -72,10 +77,16 @@ export function AdminUser360Workspace({
     login_stats,
     recent_user_activity = [],
     recent_notifications = [],
+    profile_change_requests = [],
   } = user360;
 
   const [notifyModalOpen, setNotifyModalOpen] = useState(false);
   const [notifyFeedback, setNotifyFeedback] = useState<string | null>(null);
+  const [resolveChangeTarget, setResolveChangeTarget] =
+    useState<ResolveTarget | null>(null);
+  const pendingChangeCount = profile_change_requests.filter(
+    (r) => r.status === "pending"
+  ).length;
 
   const [activeTab, setActiveTab] = useState<"progress" | "sessions" | "records">(
     "progress"
@@ -250,6 +261,15 @@ export function AdminUser360Workspace({
                   Deletion Requested
                 </span>
               )}
+              {pendingChangeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("records")}
+                  className="px-2 py-0.5 rounded-xs border border-turmeric-border bg-turmeric-tint text-turmeric-ink text-caption font-mono uppercase cursor-pointer hover:underline"
+                >
+                  {pendingChangeCount} Profile Change Request
+                </button>
+              )}
             </div>
             <p className="text-caption font-mono text-ink-soft">
               @{profile.username} · {profile.email} · {profile.phone || "No phone"}{" "}
@@ -381,7 +401,11 @@ export function AdminUser360Workspace({
               : "border-transparent text-ink-soft hover:text-ink"
           }`}
         >
-          Passes, Reports &amp; Audit ({entitlements.length + reports_filed.length})
+          Passes, Reports &amp; Audit (
+          {entitlements.length +
+            reports_filed.length +
+            profile_change_requests.length}
+          )
         </button>
       </div>
 
@@ -757,6 +781,106 @@ export function AdminUser360Workspace({
             )}
           </section>
 
+          <section className="sheet-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+              <h3 className="text-ui font-semibold text-ink">
+                Profile Change Requests ({profile_change_requests.length})
+              </h3>
+              {pendingChangeCount > 0 && (
+                <span className="px-2 py-0.5 rounded-xs border border-turmeric-border bg-turmeric-tint text-turmeric-ink text-caption font-mono">
+                  {pendingChangeCount} pending
+                </span>
+              )}
+            </div>
+            {profile_change_requests.length === 0 ? (
+              <p className="text-caption text-ink-muted">
+                No identity change requests submitted by this candidate.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {profile_change_requests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-3 rounded-sm border border-rule bg-paper space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-caption font-mono">
+                        <span className="font-semibold text-ink">
+                          Request #{req.id}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-xs border uppercase ${
+                            req.status === "pending"
+                              ? "border-turmeric-border bg-turmeric-tint text-turmeric-ink"
+                              : req.status === "approved"
+                                ? "border-sabz-border bg-sabz-tint text-sabz"
+                                : "border-sindoor-border bg-sindoor-tint text-sindoor"
+                          }`}
+                        >
+                          {req.status}
+                        </span>
+                        <span className="text-ink-muted">
+                          {req.created_at.slice(0, 16).replace("T", " ")} UTC
+                        </span>
+                      </div>
+                      {whoami.is_superadmin && req.status === "pending" && (
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="lapis"
+                            size="sm"
+                            onClick={() =>
+                              setResolveChangeTarget({
+                                id: req.id,
+                                username: profile.username,
+                                decision: "approved",
+                              })
+                            }
+                          >
+                            Approve &amp; Update
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setResolveChangeTarget({
+                                id: req.id,
+                                username: profile.username,
+                                decision: "rejected",
+                              })
+                            }
+                          >
+                            Decline
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    <ProfileChangeDiffList
+                      request={req}
+                      current={{
+                        full_name: profile.full_name,
+                        username: profile.username,
+                        email: profile.email,
+                        phone: profile.phone,
+                        city: profile.city,
+                      }}
+                    />
+                    <div className="text-caption text-ink-soft">
+                      <span className="font-mono uppercase text-ink-muted">
+                        Reason:{" "}
+                      </span>
+                      <span className="text-ink">{req.reason}</span>
+                      {req.admin_note && (
+                        <span className="ml-2 font-mono text-ink-muted">
+                          · Admin note: &ldquo;{req.admin_note}&rdquo;
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <section className="sheet-card p-4 space-y-3">
             <h3 className="text-ui font-semibold text-ink border-b border-rule pb-2">
@@ -998,6 +1122,16 @@ export function AdminUser360Workspace({
           slug: en.slug,
         }))}
         onSent={(msg) => {
+          setNotifyFeedback(msg);
+          router.refresh();
+        }}
+      />
+
+      <ResolveProfileChangeDialog
+        target={resolveChangeTarget}
+        onClose={() => setResolveChangeTarget(null)}
+        onResolved={(msg) => {
+          setResolveChangeTarget(null);
           setNotifyFeedback(msg);
           router.refresh();
         }}

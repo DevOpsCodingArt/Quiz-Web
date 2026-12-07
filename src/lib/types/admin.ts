@@ -167,6 +167,19 @@ export interface AdminUser360Payload {
     clicked_at: string | null;
     created_at: string;
   }>;
+  profile_change_requests?: Array<{
+    id: number;
+    requested_full_name: string | null;
+    requested_username: string | null;
+    requested_email: string | null;
+    requested_phone: string | null;
+    requested_city: string | null;
+    reason: string;
+    status: "pending" | "approved" | "rejected";
+    admin_note: string;
+    reviewed_at: string | null;
+    created_at: string;
+  }>;
 }
 
 export interface AdminUserJobProgressPayload extends JobProgressPayload {
@@ -275,4 +288,37 @@ export interface AdminJobAnalyticsPayload {
     mocks_full_completed: number;
     best_mock_pct: number | null;
   }>;
+}
+
+export type ProfileChangeRequestStatus = "pending" | "approved" | "rejected";
+
+export interface AdminProfileChangeRequestRow {
+  id: number;
+  user_id: string;
+  current_username: string;
+  current_full_name: string;
+  current_email: string;
+  current_phone: string;
+  current_city: string;
+  user_role: string;
+  requested_full_name: string | null;
+  requested_username: string | null;
+  requested_email: string | null;
+  requested_phone: string | null;
+  requested_city: string | null;
+  reason: string;
+  status: ProfileChangeRequestStatus;
+  admin_note: string;
+  reviewed_by: string | null;
+  reviewed_by_username: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface AdminProfileChangeRequestsPayload {
+  pending_count: number;
+  total: number;
+  limit: number;
+  offset: number;
+  requests: AdminProfileChangeRequestRow[];
 }

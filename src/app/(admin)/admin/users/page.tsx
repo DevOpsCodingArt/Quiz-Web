@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getStaffCatalog, requireAdminAccess } from "@/lib/data/admin";
-import type { AdminUserListRow } from "@/lib/types/admin";
+import type {
+  AdminProfileChangeRequestsPayload,
+  AdminUserListRow,
+} from "@/lib/types/admin";
 import { AdminUsersDirectory } from "@/components/admin/AdminUsersDirectory";
 
 async function AdminUsersContent() {
@@ -11,7 +14,7 @@ async function AdminUsersContent() {
   });
 
   const supabase = await createSupabaseServerClient();
-  const [usersRes, catalog] = await Promise.all([
+  const [usersRes, catalog, changeReqsRes] = await Promise.all([
     supabase
       ? supabase.rpc("admin_list_users", {
           p_query: "",
@@ -28,12 +31,22 @@ async function AdminUsersContent() {
     whoami.can_edit_content
       ? getStaffCatalog()
       : Promise.resolve({ agencies: [], exams: [] }),
+    supabase && whoami.is_superadmin
+      ? supabase.rpc("admin_list_profile_change_requests", {
+          p_status: "pending",
+          p_limit: 40,
+          p_offset: 0,
+        })
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const payload = (usersRes.data ?? {}) as {
     total?: number;
     users?: AdminUserListRow[];
   };
+  const changePayload = (changeReqsRes.data ?? {}) as Partial<
+    AdminProfileChangeRequestsPayload
+  >;
 
   return (
     <AdminUsersDirectory
@@ -41,6 +54,11 @@ async function AdminUsersContent() {
       initialTotal={payload.total ?? 0}
       exams={catalog.exams}
       canNotify={whoami.is_superadmin}
+      initialChangeRequests={
+        Array.isArray(changePayload.requests) ? changePayload.requests : []
+      }
+      initialChangeRequestsTotal={changePayload.total ?? 0}
+      initialPendingChanges={changePayload.pending_count ?? 0}
     />
   );
 }

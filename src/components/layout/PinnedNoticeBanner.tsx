@@ -22,7 +22,7 @@ export function PinnedNoticeBanner({
   const [liveBanners, setLiveBanners] = useState<NotificationItem[] | null>(
     null
   );
-  const [dismissedUids, setDismissedUids] = useState<string[]>([]);
+  const [readUids, setReadUids] = useState<string[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function PinnedNoticeBanner({
   }, []);
 
   const banners = (liveBanners ?? initialBanners).filter(
-    (b) => !dismissedUids.includes(b.uid)
+    (b) => !readUids.includes(b.uid)
   );
 
   if (banners.length === 0) return null;
@@ -48,30 +48,17 @@ export function PinnedNoticeBanner({
   const current = banners[safeIdx];
   if (!current) return null;
 
-  async function handleDismiss(item: NotificationItem) {
-    setDismissedUids((prev) =>
+  async function handleMarkRead(item: NotificationItem, clicked = false) {
+    setReadUids((prev) =>
       prev.includes(item.uid) ? prev : [...prev, item.uid]
     );
     setActiveIdx(0);
     try {
       const supabase = createSupabaseBrowserClient();
-      await supabase.rpc("dismiss_notification", {
-        p_source: item.source,
-        p_id: item.raw_id,
-      });
-      window.dispatchEvent(new Event("tayyari:notif-refresh"));
-    } catch {
-      // Non-blocking
-    }
-  }
-
-  async function handleActionClick(item: NotificationItem) {
-    try {
-      const supabase = createSupabaseBrowserClient();
       await supabase.rpc("mark_notification_read", {
         p_source: item.source,
         p_id: item.raw_id,
-        p_clicked: true,
+        p_clicked: clicked,
       });
       window.dispatchEvent(new Event("tayyari:notif-refresh"));
     } catch {
@@ -130,7 +117,7 @@ export function PinnedNoticeBanner({
               href={current.action_url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => void handleActionClick(current)}
+              onClick={() => void handleMarkRead(current, true)}
               className="text-caption font-ui font-semibold text-lapis hover:underline whitespace-nowrap"
             >
               {current.action_label || "Open Notice ↗"}
@@ -138,7 +125,7 @@ export function PinnedNoticeBanner({
           ) : (
             <Link
               href={current.action_url}
-              onClick={() => void handleActionClick(current)}
+              onClick={() => void handleMarkRead(current, true)}
               className="text-caption font-ui font-semibold text-lapis hover:underline whitespace-nowrap"
             >
               {current.action_label || "View Update →"}
@@ -147,11 +134,10 @@ export function PinnedNoticeBanner({
 
         <button
           type="button"
-          onClick={() => void handleDismiss(current)}
-          aria-label="Dismiss pinned notice"
-          className="size-7 inline-flex items-center justify-center rounded-sm border border-rule bg-sunk text-ink-soft hover:text-ink text-caption cursor-pointer"
+          onClick={() => void handleMarkRead(current, false)}
+          className="px-2.5 py-1 rounded-sm border border-rule bg-sunk text-caption font-ui font-semibold text-lapis hover:underline cursor-pointer"
         >
-          ✕
+          Mark as read
         </button>
       </div>
     </section>

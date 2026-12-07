@@ -3,9 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { AdminUserListRow, StaffExamRow } from "@/lib/types/admin";
+import type {
+  AdminProfileChangeRequestRow,
+  AdminUserListRow,
+  StaffExamRow,
+} from "@/lib/types/admin";
 import { Button } from "@/components/ui/Button";
 import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
+import { ProfileChangeRequestsPanel } from "@/components/admin/ProfileChangeRequestsPanel";
 import {
   SendUserNotificationModal,
   type QuickNotifyTarget,
@@ -16,6 +21,9 @@ interface AdminUsersDirectoryProps {
   initialTotal: number;
   exams: StaffExamRow[];
   canNotify?: boolean;
+  initialChangeRequests?: AdminProfileChangeRequestRow[];
+  initialChangeRequestsTotal?: number;
+  initialPendingChanges?: number;
 }
 
 const PAGE_SIZE = 25;
@@ -25,7 +33,12 @@ export function AdminUsersDirectory({
   initialTotal,
   exams,
   canNotify = false,
+  initialChangeRequests = [],
+  initialChangeRequestsTotal = 0,
+  initialPendingChanges = 0,
 }: AdminUsersDirectoryProps) {
+  const [activeTab, setActiveTab] = useState<"users" | "requests">("users");
+  const [pendingChanges, setPendingChanges] = useState(initialPendingChanges);
   const [notifyTarget, setNotifyTarget] = useState<QuickNotifyTarget | null>(
     null
   );
@@ -116,11 +129,66 @@ export function AdminUsersDirectory({
           </p>
         </div>
         <span className="text-caption font-mono text-ink-muted">
-          {loading ? "Querying..." : `${total} accounts`}
+          {activeTab === "users"
+            ? loading
+              ? "Querying..."
+              : `${total} accounts`
+            : `${pendingChanges} pending`}
         </span>
       </div>
 
-      {/* Filter Bar */}
+      {canNotify && (
+        <div className="flex flex-wrap gap-2 border-b border-rule pb-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("users")}
+            className={`px-4 py-2 text-ui font-ui font-semibold border-b-2 cursor-pointer ${
+              activeTab === "users"
+                ? "border-turmeric text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            All Accounts ({total})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("requests")}
+            className={`px-4 py-2 text-ui font-ui font-semibold border-b-2 cursor-pointer flex items-center gap-2 ${
+              activeTab === "requests"
+                ? "border-turmeric text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            <span>Profile Change Requests</span>
+            {pendingChanges > 0 && (
+              <span className="px-2 py-0.5 rounded-xs border border-turmeric-border bg-turmeric-tint text-turmeric-ink text-caption font-mono">
+                {pendingChanges}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {activeTab === "requests" && canNotify ? (
+        <ProfileChangeRequestsPanel
+          initialRequests={initialChangeRequests}
+          initialTotal={initialChangeRequestsTotal}
+          initialPendingCount={initialPendingChanges}
+          onPendingCountChange={setPendingChanges}
+          onRequestResolved={() =>
+            void loadUsers({
+              q: query.trim(),
+              exam: examId,
+              st: status,
+              paid: paidOnly,
+              sort: sortBy,
+              p: page,
+            })
+          }
+        />
+      ) : (
+        <>
+          {/* Filter Bar */}
       <section className="sheet-card p-3.5 flex flex-wrap items-center gap-2.5">
         <input
           type="search"
@@ -394,6 +462,8 @@ export function AdminUsersDirectory({
             Next →
           </Button>
         </div>
+      )}
+        </>
       )}
 
       <SendUserNotificationModal
