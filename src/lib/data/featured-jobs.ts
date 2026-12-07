@@ -19,7 +19,7 @@ export interface FeaturedJob {
   subjectsCount: number;
 }
 
-export interface SampleMcqOption {
+interface SampleMcqOption {
   label: "A" | "B" | "C" | "D";
   key: "A" | "B" | "C" | "D";
   text: string;

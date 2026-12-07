@@ -209,22 +209,29 @@ export function MockLobbyWorkspace({ lobby }: MockLobbyWorkspaceProps) {
             )}
           </div>
 
-          <Button
-            variant="turmeric"
-            size="lg"
-            disabled={fullLocked || availableBank === 0 || Boolean(activeMock)}
-            onClick={() => {
-              setError(null);
-              setPendingKind("full");
-            }}
-            className="w-full"
-          >
-            {activeMock
-              ? "Finish Active Mock First"
-              : fullLocked
-                ? "Upgrade to Job Pass for More"
-                : "Start Official Full Mock →"}
-          </Button>
+          <div className="space-y-2">
+            <Button
+              variant="turmeric"
+              size="lg"
+              disabled={fullLocked || availableBank === 0 || Boolean(activeMock)}
+              onClick={() => {
+                setError(null);
+                setPendingKind("full");
+              }}
+              className="w-full"
+            >
+              {activeMock
+                ? "Finish Active Mock First"
+                : fullLocked
+                  ? `Free Limit Reached (${fullMocksTaken}/${freeMockLimit})`
+                  : "Start Official Full Mock →"}
+            </Button>
+            {fullLocked && !activeMock && (
+              <p className="text-caption font-ui text-ink-muted text-center">
+                Free tier includes {freeMockLimit} Official Full Mock per job (Mini Mocks remain unlimited). Ask an administrator to activate a Job Pass for unlimited Full Mocks.
+              </p>
+            )}
+          </div>
         </article>
 
         {/* Card 2: Mini Mock 50 */}

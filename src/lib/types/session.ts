@@ -97,7 +97,7 @@ export interface SessionStatePayload {
   items: SessionItemState[];
 }
 
-export interface SubjectBreakdownRow {
+interface SubjectBreakdownRow {
   subject_id: number;
   subject_name: string;
   total: number;

@@ -85,7 +85,6 @@ export interface AdminUser360Payload {
     streak_days: number;
     longest_streak_days: number;
     last_active_date: string | null;
-    deletion_requested_at: string | null;
     created_at: string;
   };
   enrollments: Array<{

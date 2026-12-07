@@ -1,6 +1,6 @@
 import type { AppRole } from "@/lib/auth/session";
 
-export type NotificationKind =
+type NotificationKind =
   | "key_regraded"
   | "report_resolved"
   | "due_review"
@@ -32,7 +32,7 @@ export type NotificationAudienceType =
   | "inactive_7d"
   | "role";
 
-export type NotificationSource = "direct" | "broadcast";
+type NotificationSource = "direct" | "broadcast";
 
 export type NotificationFilterTab =
   | "all"
@@ -73,13 +73,6 @@ export interface MyNotificationsPayload {
   has_more: boolean;
   pinned_banners: NotificationItem[];
   items: NotificationItem[];
-}
-
-export interface NotificationPrefs {
-  announcements: boolean;
-  product_updates: boolean;
-  exam_alerts: boolean;
-  due_reviews: boolean;
 }
 
 export interface RecipientOption {
@@ -138,7 +131,7 @@ export interface AdminCampaignRow {
   dismissed_count: number;
 }
 
-export interface AdminCampaignsKpis {
+interface AdminCampaignsKpis {
   total_campaigns: number;
   broadcast_campaigns: number;
   direct_messages: number;
@@ -152,13 +145,6 @@ export interface AdminCampaignsPayload {
   offset: number;
   campaigns: AdminCampaignRow[];
 }
-
-export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
-  announcements: true,
-  product_updates: true,
-  exam_alerts: true,
-  due_reviews: true,
-};
 
 export const NOTIFICATION_KIND_LABEL: Record<NotificationKind, string> = {
   personal: "Personal",

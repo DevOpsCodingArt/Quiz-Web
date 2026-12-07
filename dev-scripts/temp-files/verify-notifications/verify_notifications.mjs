@@ -168,10 +168,28 @@ const { error: xssUrlErr } = await admin.sb.rpc("admin_send_notification", {
 });
 assert(Boolean(xssUrlErr), "Invalid javascript: URL must be rejected");
 
-const { error: prefsRevokedErr } = await cand1.sb.rpc("update_my_notification_prefs", {
+const { error: prefsDroppedErr } = await cand1.sb.rpc("update_my_notification_prefs", {
   p_prefs: { exam_alert: false },
 });
-assert(Boolean(prefsRevokedErr), "Candidate must be blocked from opting out via update_my_notification_prefs");
+assert(Boolean(prefsDroppedErr), "Dropped update_my_notification_prefs RPC must fail");
+
+const { error: dismissDroppedErr } = await cand1.sb.rpc("dismiss_notification", {
+  p_source: "direct",
+  p_id: 1,
+});
+assert(Boolean(dismissDroppedErr), "Dropped dismiss_notification RPC must fail");
+
+const { error: delDroppedErr } = await cand1.sb.rpc("request_account_deletion");
+assert(Boolean(delDroppedErr), "Dropped request_account_deletion RPC must fail");
+
+const { error: exportDroppedErr } = await cand1.sb.rpc("export_my_data");
+assert(Boolean(exportDroppedErr), "Dropped export_my_data RPC must fail");
+
+const { error: resetDroppedErr } = await cand1.sb.rpc("reset_my_job_progress", {
+  p_exam_id: 1,
+  p_confirm_slug: "ppsc-intelligence-officer-bs16",
+});
+assert(Boolean(resetDroppedErr), "Dropped reset_my_job_progress RPC must fail");
 
 const { error: directUsernameErr } = await cand1.sb
   .from("profiles")

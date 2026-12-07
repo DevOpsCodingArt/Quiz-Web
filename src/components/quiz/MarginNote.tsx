@@ -4,7 +4,7 @@ import { useState } from "react";
 import { McqTools } from "./McqTools";
 
 interface MarginNoteProps {
-  mcqId: number;
+  mcqId?: number;
   sessionId?: string;
   explanationWhy: string;
   explanationExtra?: string;
@@ -12,6 +12,7 @@ interface MarginNoteProps {
   initialNote?: string;
   initialBookmarked?: boolean;
   showBookmarkButton?: boolean;
+  showTools?: boolean;
   onBookmarkChange?: (bookmarked: boolean) => void;
   onNoteSaved?: (note: string) => void;
   animated?: boolean;
@@ -26,6 +27,7 @@ export function MarginNote({
   initialNote = "",
   initialBookmarked = false,
   showBookmarkButton = false,
+  showTools = true,
   onBookmarkChange,
   onNoteSaved,
   animated = false,
@@ -51,9 +53,9 @@ export function MarginNote({
           <p className="font-read text-read text-ink whitespace-pre-line">
             {whyClean}
           </p>
-        ) : (
+        ) : showTools && typeof mcqId === "number" ? (
           <p className="font-ui text-ui text-ink-soft">
-            Explanation coming soon —{" "}
+            No verified explanation added yet —{" "}
             <button
               type="button"
               onClick={() => setFlagReport(true)}
@@ -62,6 +64,10 @@ export function MarginNote({
               flag to prioritize
             </button>
             .
+          </p>
+        ) : (
+          <p className="font-ui text-ui text-ink-soft">
+            No verified explanation added yet.
           </p>
         )}
       </div>
@@ -92,16 +98,18 @@ export function MarginNote({
         </p>
       )}
 
-      <McqTools
-        mcqId={mcqId}
-        sessionId={sessionId}
-        initialNote={initialNote}
-        initialBookmarked={initialBookmarked}
-        showBookmarkButton={showBookmarkButton}
-        onBookmarkChange={onBookmarkChange}
-        onNoteSaved={onNoteSaved}
-        defaultOpenReport={flagReport}
-      />
+      {showTools && typeof mcqId === "number" && (
+        <McqTools
+          mcqId={mcqId}
+          sessionId={sessionId}
+          initialNote={initialNote}
+          initialBookmarked={initialBookmarked}
+          showBookmarkButton={showBookmarkButton}
+          onBookmarkChange={onBookmarkChange}
+          onNoteSaved={onNoteSaved}
+          defaultOpenReport={flagReport}
+        />
+      )}
     </div>
   );
 }

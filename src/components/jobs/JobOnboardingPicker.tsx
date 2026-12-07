@@ -92,7 +92,7 @@ export function JobOnboardingPicker({
       if (error) {
         if (error.message.includes("free_plan_job_limit")) {
           setErrorMsg(
-            "Free accounts support 1 active job track at a time. Archive your current job on My Jobs (zero progress is lost) or upgrade to All-Access."
+            "Free accounts support 1 active job track at a time. Archive your current job on My Jobs (zero progress is lost), or contact an administrator to activate an All-Access Pass."
           );
         } else {
           setErrorMsg(error.message);

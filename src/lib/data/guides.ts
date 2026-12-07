@@ -1,4 +1,4 @@
-export interface StudyGuide {
+interface StudyGuide {
   slug: string;
   agencyTag: string;
   readTimeMinutes: number;

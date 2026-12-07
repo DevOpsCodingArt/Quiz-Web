@@ -7,7 +7,7 @@ import {
 } from "@/lib/data/featured-jobs";
 import type { SessionOption } from "@/lib/types/session";
 
-export interface PublicJobDetail extends FeaturedJob {
+interface PublicJobDetail extends FeaturedJob {
   shortTitle: string;
   department: string;
   description: string;

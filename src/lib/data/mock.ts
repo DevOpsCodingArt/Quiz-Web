@@ -8,7 +8,7 @@ function toAccent(raw: string | null | undefined): ThemeAccent {
   return "lapis";
 }
 
-export interface ActiveMockSnapshot {
+interface ActiveMockSnapshot {
   session_id: string;
   title: string;
   mode: "mock_full" | "mock_mini";
@@ -17,7 +17,7 @@ export interface ActiveMockSnapshot {
   remaining_seconds: number;
 }
 
-export interface PastMockAttempt {
+interface PastMockAttempt {
   id: number;
   session_id: string;
   mode: "mock_full" | "mock_mini";
@@ -155,7 +155,7 @@ export async function getMockLobbyData(
   };
 }
 
-export interface MockResultAttempt {
+interface MockResultAttempt {
   id: number;
   session_id: string;
   mode: "mock_full" | "mock_mini";

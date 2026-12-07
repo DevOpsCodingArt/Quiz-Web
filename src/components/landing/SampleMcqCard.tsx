@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import type { SampleMcq } from "@/lib/data/featured-jobs";
-import { OmrOptionRow, type OmrOptionState } from "@/components/ui/OmrOptionRow";
-import { ExaminerStamp } from "@/components/ui/ExaminerStamp";
-import { MarginNote } from "@/components/ui/MarginNote";
+import {
+  OmrOptionRow,
+  type OmrVisualState,
+} from "@/components/quiz/OmrOptionRow";
+import { ExaminerStamp } from "@/components/quiz/ExaminerStamp";
+import { MarginNote } from "@/components/quiz/MarginNote";
 
 interface SampleMcqCardProps {
   mcq: SampleMcq;
@@ -15,7 +18,7 @@ export function SampleMcqCard({ mcq }: SampleMcqCardProps) {
   const revealed = selected !== null;
   const isCorrect = selected === mcq.correctKey;
 
-  function getOptionState(key: string): OmrOptionState {
+  function getOptionState(key: string): OmrVisualState {
     if (!revealed) return "idle";
     if (key === mcq.correctKey) return "correct";
     if (key === selected) return "wrong";
@@ -42,7 +45,10 @@ export function SampleMcqCard({ mcq }: SampleMcqCardProps) {
         </div>
 
         {revealed && (
-          <ExaminerStamp variant={isCorrect ? "correct" : "wrong"} />
+          <ExaminerStamp
+            verdict={isCorrect ? "correct" : "wrong"}
+            animated
+          />
         )}
       </div>
 
@@ -57,16 +63,26 @@ export function SampleMcqCard({ mcq }: SampleMcqCardProps) {
         aria-label="Sample MCQ options"
         className="space-y-2.5"
       >
-        {mcq.options.map((opt) => (
-          <OmrOptionRow
-            key={opt.key}
-            label={opt.label}
-            text={opt.text}
-            state={getOptionState(opt.key)}
-            disabled={revealed}
-            onSelect={() => setSelected(opt.key)}
-          />
-        ))}
+        {mcq.options.map((opt) => {
+          const optState = getOptionState(opt.key);
+          return (
+            <OmrOptionRow
+              key={opt.key}
+              label={opt.label}
+              text={opt.text}
+              state={optState}
+              disabled={revealed}
+              statusTag={
+                optState === "correct"
+                  ? "Correct"
+                  : optState === "wrong"
+                    ? "Your answer"
+                    : undefined
+              }
+              onSelect={() => setSelected(opt.key)}
+            />
+          );
+        })}
       </div>
 
       {/* Screen-Reader Live Feedback */}
@@ -82,9 +98,11 @@ export function SampleMcqCard({ mcq }: SampleMcqCardProps) {
       {revealed ? (
         <div className="mt-5 space-y-3">
           <MarginNote
-            why={mcq.why}
-            extraInfo={mcq.extraInfo}
+            explanationWhy={mcq.why}
+            explanationExtra={mcq.extraInfo}
             sourceLabel={mcq.sourceLabel}
+            showTools={false}
+            animated
           />
           <div className="flex items-center justify-between pt-1">
             <span className="text-caption font-mono text-ink-muted">

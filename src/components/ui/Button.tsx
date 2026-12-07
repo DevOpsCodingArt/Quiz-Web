@@ -20,7 +20,7 @@ type NativeButtonProps = SharedProps &
     href?: undefined;
   };
 
-export type ButtonProps = LinkButtonProps | NativeButtonProps;
+type ButtonProps = LinkButtonProps | NativeButtonProps;
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   lapis: "btn-lapis font-semibold",

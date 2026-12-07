@@ -6,7 +6,7 @@ import type {
   StaffExamRow,
 } from "@/lib/types/admin";
 
-export async function getAdminWhoAmI(): Promise<AdminWhoAmI | null> {
+async function getAdminWhoAmI(): Promise<AdminWhoAmI | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
 

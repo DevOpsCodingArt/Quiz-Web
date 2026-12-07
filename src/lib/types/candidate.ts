@@ -61,7 +61,7 @@ export interface JobSubjectProgress {
   accuracy_pct: number;
 }
 
-export interface ActivePrepareSnapshot {
+interface ActivePrepareSnapshot {
   session_id: string;
   title: string;
   total_questions: number;

@@ -2,7 +2,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AppRole = "candidate" | "moderator" | "support" | "superadmin";
 
-export interface AuthenticatedAccount {
+interface AuthenticatedAccount {
   id: string;
   email: string;
   username: string;

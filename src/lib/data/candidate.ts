@@ -59,7 +59,7 @@ export async function getPublishedCatalogJobs(): Promise<CatalogJobOption[]> {
   });
 }
 
-export interface JobContextData {
+interface JobContextData {
   examId: number;
   progress: JobProgressPayload;
   myJobs: MyJobSummary[];

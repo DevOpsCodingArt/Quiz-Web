@@ -256,11 +256,6 @@ export function AdminUser360Workspace({
               >
                 {profile.status}
               </span>
-              {profile.deletion_requested_at && (
-                <span className="px-2 py-0.5 rounded-xs border border-sindoor-border bg-sindoor-tint text-sindoor text-caption font-mono uppercase">
-                  Deletion Requested
-                </span>
-              )}
               {pendingChangeCount > 0 && (
                 <button
                   type="button"

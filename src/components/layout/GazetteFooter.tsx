@@ -16,12 +16,12 @@ export function GazetteFooter() {
           aria-label="Footer"
           className="flex items-center gap-6 text-ui font-ui text-ink-soft"
         >
-          <a href="#jobs" className="hover:text-ink transition-colors">
+          <Link href="/jobs" className="hover:text-ink transition-colors">
             Open Jobs
-          </a>
-          <a href="#how-it-works" className="hover:text-ink transition-colors">
+          </Link>
+          <Link href="/#how-it-works" className="hover:text-ink transition-colors">
             How It Works
-          </a>
+          </Link>
           <Link
             href="/login"
             className="text-lapis font-semibold underline decoration-dotted underline-offset-4 hover:decoration-solid"

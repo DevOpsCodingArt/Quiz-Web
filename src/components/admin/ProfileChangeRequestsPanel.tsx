@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
 
-export interface ProfileChangeFieldsShape {
+interface ProfileChangeFieldsShape {
   requested_full_name: string | null;
   requested_username: string | null;
   requested_email: string | null;
@@ -20,7 +20,7 @@ export interface ProfileChangeFieldsShape {
   requested_city: string | null;
 }
 
-export interface CurrentProfileFieldsShape {
+interface CurrentProfileFieldsShape {
   full_name?: string | null;
   username?: string | null;
   email?: string | null;
