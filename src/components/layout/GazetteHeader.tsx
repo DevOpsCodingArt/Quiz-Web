@@ -1,48 +1,12 @@
-import Link from "next/link";
-import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/Button";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export function GazetteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-paper/95">
       <div className="mx-auto max-w-app px-4 sm:px-6 lg:px-8 h-topbar flex items-center justify-between gap-4">
-        {/* Brand Wordmark + Khatam Star Mark */}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 text-ink hover:opacity-90 transition-opacity"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="text-lapis shrink-0"
-          >
-            <rect
-              x="6"
-              y="6"
-              width="16"
-              height="16"
-              stroke="currentColor"
-              strokeWidth="1.75"
-            />
-            <rect
-              x="6"
-              y="6"
-              width="16"
-              height="16"
-              transform="rotate(45 14 14)"
-              stroke="currentColor"
-              strokeWidth="1.75"
-            />
-            <circle cx="14" cy="14" r="2.75" className="fill-turmeric" />
-          </svg>
-          <span className="font-display text-display-m leading-none tracking-tight">
-            {BRAND.name}
-          </span>
-        </Link>
+        <BrandLogo href="/" />
 
         {/* Minimal Editorial Nav */}
         <nav

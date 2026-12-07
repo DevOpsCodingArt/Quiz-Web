@@ -97,7 +97,11 @@ export function LoginCard({ selectedJobSlug, redirectTo }: LoginCardProps) {
           .eq("id", data.user.id)
           .maybeSingle();
 
-        if (profile?.role === "superadmin" || profile?.role === "moderator") {
+        if (
+          profile?.role === "superadmin" ||
+          profile?.role === "moderator" ||
+          profile?.role === "support"
+        ) {
           destination = "/admin";
         } else {
           destination = selectedJobSlug
