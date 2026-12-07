@@ -36,70 +36,68 @@ async function signIn(env, email, password) {
       },
     }
   );
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw new Error(`Auth failed for ${email}: ${error.message}`);
   const cookie = Array.from(jar.entries())
     .map(([k, v]) => `${k}=${v}`)
     .join("; ");
-  return { sb, cookie };
+  return { sb, cookie, userId: data.user.id };
 }
 
 const env = loadEnv();
-const baseUrl = process.env.BASE_URL || "http://localhost:3014";
+const baseUrl = process.env.BASE_URL || "http://localhost:3016";
 
-// 1. Anon cloaking -> 404
-for (const p of ["/admin", "/admin/mfa", "/admin/users", "/admin/mcqs/reports"]) {
+for (let i = 0; i < 25; i++) {
+  try {
+    await fetch(`${baseUrl}/`, { redirect: "manual" });
+    break;
+  } catch {
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+// 1. Anon + Candidate cloaking -> 404
+for (const p of ["/admin", "/admin/users", "/admin/audit"]) {
   const r = await fetch(`${baseUrl}${p}`, { redirect: "manual" });
   if (r.status !== 404) throw new Error(`Expected 404 for anon ${p}, got ${r.status}`);
 }
-console.log("1. Anon /admin/* cloaking (4/4 -> HTTP 404) ✓");
-
-// 2. Candidate cloaking -> 404
 const cand = await signIn(env, "candidate@tayyari.pk", "TayyariUser#2026");
-for (const p of ["/admin", "/admin/mfa", "/admin/users"]) {
+for (const p of ["/admin", "/admin/users"]) {
   const r = await fetch(`${baseUrl}${p}`, { headers: { cookie: cand.cookie }, redirect: "manual" });
   if (r.status !== 404) throw new Error(`Expected 404 for candidate ${p}, got ${r.status}`);
 }
-console.log("2. Candidate /admin/* cloaking (3/3 -> HTTP 404) ✓");
+console.log("1. Anon & Candidate /admin/* cloaking -> HTTP 404 ✓");
 
-// 3. Superadmin aal1 -> admin_whoami + DB aal2 enforcement + /admin/mfa 200 + redirect gate
+// 2. Superadmin simple email+password login -> direct access to ALL 9 Control Room pages
 const admin = await signIn(env, "superadmin@tayyari.pk", "TayyariAdmin#2026");
 const { data: whoami, error: whoErr } = await admin.sb.rpc("admin_whoami");
-if (whoErr || whoami?.role !== "superadmin" || whoami?.requires_mfa !== true) {
-  throw new Error(`Unexpected admin_whoami: ${JSON.stringify(whoami)} err=${whoErr?.message}`);
+if (whoErr || whoami?.is_superadmin !== true || whoami?.requires_mfa !== false) {
+  throw new Error(`Unexpected admin_whoami: ${JSON.stringify(whoami)}`);
 }
-console.log(`3. admin_whoami (role=${whoami.role}, aal=${whoami.aal}, requires_mfa=${whoami.requires_mfa}) ✓`);
+console.log("2. admin_whoami (is_superadmin=true, requires_mfa=false) ✓");
 
-const { error: dbGateErr } = await admin.sb.rpc("admin_get_platform_overview");
-if (!dbGateErr || !dbGateErr.message.includes("aal2")) {
-  throw new Error(`Expected Postgres aal2 rejection at aal1, got: ${dbGateErr?.message}`);
-}
-console.log("4. DB aal2 enforcement on admin_get_platform_overview at aal1 ✓");
+const pages = [
+  { path: "/admin", mustContain: "Platform Overview" },
+  { path: "/admin/users", mustContain: "Users Directory" },
+  { path: `/admin/users/${cand.userId}`, mustContain: "Job Progress Mirror" },
+  { path: "/admin/jobs", mustContain: "Jobs &amp; Syllabus CMS" },
+  { path: "/admin/jobs/ppsc-intelligence-officer-bs16", mustContain: "Candidate Activation Funnel" },
+  { path: "/admin/mcqs", mustContain: "MCQ Bank" },
+  { path: "/admin/mcqs/reports", mustContain: "MCQ Reports Triage" },
+  { path: "/admin/mcqs/psychometrics", mustContain: "Item Psychometrics" },
+  { path: "/admin/audit", mustContain: "Immutable Staff Audit Log" },
+];
 
-const mfaRes = await fetch(`${baseUrl}/admin/mfa`, {
-  headers: { cookie: admin.cookie },
-  redirect: "manual",
-});
-const mfaHtml = await mfaRes.text();
-if (
-  mfaRes.status !== 200 ||
-  !mfaHtml.includes("STAFF VIEW") ||
-  !mfaHtml.includes("Control Room Security Gate")
-) {
-  throw new Error(`GET /admin/mfa failed: HTTP ${mfaRes.status}`);
-}
-console.log("5. GET /admin/mfa (superadmin aal1): HTTP 200 ✓");
-
-for (const p of ["/admin", "/admin/users", "/admin/jobs", "/admin/mcqs", "/admin/mcqs/reports", "/admin/mcqs/psychometrics", "/admin/audit"]) {
-  const r = await fetch(`${baseUrl}${p}`, {
+for (const pg of pages) {
+  const res = await fetch(`${baseUrl}${pg.path}`, {
     headers: { cookie: admin.cookie },
     redirect: "manual",
   });
-  const body = await r.text();
-  const loc = r.headers.get("location") || "";
-  if (!loc.includes("/admin/mfa") && !body.includes("/admin/mfa")) {
-    throw new Error(`Expected ${p} at aal1 to redirect to /admin/mfa, status=${r.status}, loc=${loc}`);
+  const html = await res.text();
+  if (res.status !== 200 || !html.includes(pg.mustContain)) {
+    throw new Error(`${pg.path}: HTTP ${res.status}, missing "${pg.mustContain}"`);
   }
+  console.log(`   GET ${pg.path}: HTTP 200 ✓`);
 }
-console.log("6. All 7 /admin/* routes cleanly enforce /admin/mfa step-up at aal1 ✓");
-console.log("ALL PHASE 5 LIVE SECURITY & ROUTE CHECKS PASSED CLEANLY.");
+
+console.log("ALL 9 SUPERADMIN CONTROL ROOM PAGES VERIFIED LIVE WITH EMAIL+PASSWORD.");

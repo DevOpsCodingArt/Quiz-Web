@@ -16,7 +16,6 @@ export async function getAdminWhoAmI(): Promise<AdminWhoAmI | null> {
 }
 
 export async function requireAdminAccess(options?: {
-  allowMfaPage?: boolean;
   requireSuperadmin?: boolean;
   requireUsersAccess?: boolean;
   requireContentAccess?: boolean;
@@ -25,11 +24,6 @@ export async function requireAdminAccess(options?: {
   const whoami = await getAdminWhoAmI();
   if (!whoami) {
     notFound();
-  }
-
-  if (!options?.allowMfaPage && whoami.requires_mfa) {
-    const next = options?.nextPath || "/admin";
-    redirect(`/admin/mfa?next=${encodeURIComponent(next)}`);
   }
 
   if (options?.requireSuperadmin && !whoami.is_superadmin) {
