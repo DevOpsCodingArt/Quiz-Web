@@ -40,6 +40,7 @@ async function AdminUsersContent() {
       initialUsers={Array.isArray(payload.users) ? payload.users : []}
       initialTotal={payload.total ?? 0}
       exams={catalog.exams}
+      canNotify={whoami.is_superadmin}
     />
   );
 }

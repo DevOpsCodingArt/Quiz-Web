@@ -3,24 +3,30 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { NotificationPopover } from "@/components/layout/NotificationPopover";
+import { PinnedNoticeBanner } from "@/components/layout/PinnedNoticeBanner";
 import { InkProgressBar } from "@/components/ui/InkProgressBar";
 import { NavLinks, type NavItem } from "@/components/layout/NavLinks";
 import { JobSwitcherDropdown } from "@/components/layout/JobSwitcherDropdown";
 import { JobSidebarNav } from "@/components/layout/JobSidebarNav";
 import { ACCENT_BAR_BG } from "@/components/jobs/accentStyles";
 import type { JobProgressPayload, MyJobSummary } from "@/lib/types/candidate";
+import type { MyNotificationsPayload } from "@/lib/types/notifications";
 
 interface JobScopedShellProps {
   progress: JobProgressPayload;
   myJobs: MyJobSummary[];
+  userId?: string;
   userLabel: string;
+  initialNotifications?: MyNotificationsPayload | null;
   children: ReactNode;
 }
 
 export function JobScopedShell({
   progress,
   myJobs,
+  userId,
   userLabel,
+  initialNotifications = null,
   children,
 }: JobScopedShellProps) {
   const { job, enrollment, readiness } = progress;
@@ -85,7 +91,10 @@ export function JobScopedShell({
             <span className="hidden xl:inline text-caption font-ui text-ink-soft truncate max-w-32">
               {userLabel}
             </span>
-            <NotificationPopover />
+            <NotificationPopover
+              userId={userId}
+              initialFeed={initialNotifications}
+            />
             <ThemeToggle />
             <SignOutButton />
           </div>
@@ -133,6 +142,9 @@ export function JobScopedShell({
         </aside>
 
         <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-10">
+          <PinnedNoticeBanner
+            initialBanners={initialNotifications?.pinned_banners ?? []}
+          />
           {children}
         </main>
       </div>

@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { MyJobSummary } from "@/lib/types/candidate";
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  type NotificationPrefs,
+} from "@/lib/types/notifications";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 
@@ -16,6 +20,7 @@ export interface ProfileData {
   city: string;
   preferred_theme: "system" | "kaghaz" | "lalten";
   show_urdu_default: boolean;
+  notification_prefs?: NotificationPrefs;
   streak_days: number;
   longest_streak_days: number;
   deletion_requested_at: string | null;
@@ -69,6 +74,11 @@ export function ProfileWorkspace({
     profile.preferred_theme
   );
   const [showUrdu, setShowUrdu] = useState(profile.show_urdu_default);
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(
+    profile.notification_prefs ?? DEFAULT_NOTIFICATION_PREFS
+  );
+  const [savingNotifPrefs, setSavingNotifPrefs] = useState(false);
+  const [notifPrefNotice, setNotifPrefNotice] = useState<string | null>(null);
   const [savingPref, setSavingPref] = useState(false);
   const [prefNotice, setPrefNotice] = useState<string | null>(null);
 
@@ -168,6 +178,30 @@ export function ProfileWorkspace({
       );
     } finally {
       setSavingPref(false);
+    }
+  }
+
+  async function handleSaveNotifPrefs() {
+    setSavingNotifPrefs(true);
+    setNotifPrefNotice(null);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.rpc(
+        "update_my_notification_prefs",
+        { p_prefs: notifPrefs }
+      );
+      if (error) throw new Error(error.message);
+      if (data && typeof data === "object") {
+        setNotifPrefs(data as NotificationPrefs);
+      }
+      setNotifPrefNotice("Notification preferences saved.");
+      window.dispatchEvent(new Event("tayyari:notif-refresh"));
+    } catch (err) {
+      setNotifPrefNotice(
+        err instanceof Error ? err.message : "Could not save notification preferences."
+      );
+    } finally {
+      setSavingNotifPrefs(false);
     }
   }
 
@@ -476,6 +510,89 @@ export function ProfileWorkspace({
             <p className="text-caption text-sabz font-medium">{pwNotice}</p>
           )}
         </form>
+      </section>
+
+      {/* 2b. Notification Preferences */}
+      <section
+        id="notif-prefs"
+        className="sheet-card p-5 sm:p-6 space-y-4"
+      >
+        <h2 className="text-section font-ui font-semibold text-ink border-b border-rule pb-3">
+          Notification &amp; Update Preferences
+        </h2>
+        <p className="text-caption font-read text-ink-soft">
+          Control optional announcements. Urgent maintenance, account notices, and
+          answer-key re-grade alerts are always delivered.
+        </p>
+
+        <div className="space-y-2.5 text-ui font-ui text-ink">
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifPrefs.product_updates}
+              onChange={(e) =>
+                setNotifPrefs((p) => ({
+                  ...p,
+                  product_updates: e.target.checked,
+                }))
+              }
+              className="accent-lapis"
+            />
+            <span>Platform &amp; Feature Updates</span>
+          </label>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifPrefs.exam_alerts}
+              onChange={(e) =>
+                setNotifPrefs((p) => ({ ...p, exam_alerts: e.target.checked }))
+              }
+              className="accent-lapis"
+            />
+            <span>Exam Date &amp; Job Schedule Alerts</span>
+          </label>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifPrefs.announcements}
+              onChange={(e) =>
+                setNotifPrefs((p) => ({
+                  ...p,
+                  announcements: e.target.checked,
+                }))
+              }
+              className="accent-lapis"
+            />
+            <span>General Platform Announcements</span>
+          </label>
+
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifPrefs.due_reviews}
+              onChange={(e) =>
+                setNotifPrefs((p) => ({ ...p, due_reviews: e.target.checked }))
+              }
+              className="accent-lapis"
+            />
+            <span>Spaced-Review &amp; Study Reminders</span>
+          </label>
+        </div>
+
+        {notifPrefNotice && (
+          <p className="text-caption text-sabz font-medium">{notifPrefNotice}</p>
+        )}
+
+        <Button
+          variant="lapis"
+          size="sm"
+          onClick={handleSaveNotifPrefs}
+          disabled={savingNotifPrefs}
+        >
+          {savingNotifPrefs ? "Saving..." : "Save Notification Preferences"}
+        </Button>
       </section>
 
       {/* 3. Active Passes & Plan Status */}

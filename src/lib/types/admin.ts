@@ -153,6 +153,20 @@ export interface AdminUser360Payload {
     metadata: Record<string, unknown>;
     created_at: string;
   }>;
+  recent_notifications?: Array<{
+    id: number;
+    campaign_id: number | null;
+    kind: string;
+    priority: "normal" | "important" | "urgent";
+    title: string;
+    body: string;
+    action_url: string;
+    is_read: boolean;
+    is_dismissed: boolean;
+    read_at: string | null;
+    clicked_at: string | null;
+    created_at: string;
+  }>;
 }
 
 export interface AdminUserJobProgressPayload extends JobProgressPayload {

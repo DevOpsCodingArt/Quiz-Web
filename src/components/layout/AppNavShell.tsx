@@ -1,18 +1,22 @@
 import type { ReactNode } from "react";
+import type { MyNotificationsPayload } from "@/lib/types/notifications";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { NotificationPopover } from "@/components/layout/NotificationPopover";
+import { PinnedNoticeBanner } from "@/components/layout/PinnedNoticeBanner";
 import { NavLinks, type NavItem } from "@/components/layout/NavLinks";
 
 interface AppNavShellProps {
   homeHref: string;
   brandBadge?: string;
   navItems: readonly NavItem[];
+  userId?: string;
   userLabel: string;
   roleLabel: string;
   staffNotice?: string;
   containerWidth?: "app" | "admin";
+  initialNotifications?: MyNotificationsPayload | null;
   children: ReactNode;
 }
 
@@ -20,10 +24,12 @@ export function AppNavShell({
   homeHref,
   brandBadge,
   navItems,
+  userId,
   userLabel,
   roleLabel,
   staffNotice,
   containerWidth = "app",
+  initialNotifications = null,
   children,
 }: AppNavShellProps) {
   const maxWidthClass =
@@ -55,7 +61,12 @@ export function AppNavShell({
                 {roleLabel}
               </span>
             </div>
-            {!staffNotice && <NotificationPopover />}
+            {!staffNotice && (
+              <NotificationPopover
+                userId={userId}
+                initialFeed={initialNotifications}
+              />
+            )}
             <ThemeToggle />
             <SignOutButton />
           </div>
@@ -65,6 +76,11 @@ export function AppNavShell({
       <main
         className={`flex-1 mx-auto w-full ${maxWidthClass} px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8`}
       >
+        {!staffNotice && (
+          <PinnedNoticeBanner
+            initialBanners={initialNotifications?.pinned_banners ?? []}
+          />
+        )}
         {children}
       </main>
 

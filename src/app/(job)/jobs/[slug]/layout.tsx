@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/auth/session";
 import { getJobContextBySlug } from "@/lib/data/candidate";
+import { getMyNotificationsServer } from "@/lib/data/notifications";
 import { JobScopedShell } from "@/components/layout/JobScopedShell";
 
 interface JobLayoutProps {
@@ -17,7 +18,10 @@ async function JobLayoutGuard({ children, params }: JobLayoutProps) {
     redirect(`/login?next=${encodeURIComponent(`/jobs/${slug}/home`)}`);
   }
 
-  const ctx = await getJobContextBySlug(slug);
+  const [ctx, initialNotifications] = await Promise.all([
+    getJobContextBySlug(slug),
+    getMyNotificationsServer(15, 0, "all"),
+  ]);
 
   if (ctx.status === "not_found") {
     notFound();
@@ -31,7 +35,9 @@ async function JobLayoutGuard({ children, params }: JobLayoutProps) {
     <JobScopedShell
       progress={ctx.data.progress}
       myJobs={ctx.data.myJobs}
+      userId={account.id}
       userLabel={account.username || account.fullName}
+      initialNotifications={initialNotifications}
     >
       {children}
     </JobScopedShell>

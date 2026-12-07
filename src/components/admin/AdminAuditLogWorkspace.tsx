@@ -5,6 +5,10 @@ import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { InkProgressBar } from "@/components/ui/InkProgressBar";
 import { Button } from "@/components/ui/Button";
+import {
+  SendUserNotificationModal,
+  type QuickNotifyTarget,
+} from "@/components/admin/notifications/SendUserNotificationModal";
 
 export interface AuditLogRow {
   id: number;
@@ -135,6 +139,10 @@ export function AdminAuditLogWorkspace({
   const [tab, setTab] = useState<"engagement" | "activity" | "staff">(
     "engagement"
   );
+  const [notifyTarget, setNotifyTarget] = useState<QuickNotifyTarget | null>(
+    null
+  );
+  const [notifyFeedback, setNotifyFeedback] = useState<string | null>(null);
 
   // Tab 2: User Activity Stream
   const [events, setEvents] = useState<UserActivityRow[]>(initialActivity);
@@ -297,6 +305,11 @@ export function AdminAuditLogWorkspace({
             Interest Score (0–100) = 7d Login Frequency (25) + 30d Active Study
             Days (30) + Mocks Completed (25) + MCQ Volume (20)
           </p>
+          {notifyFeedback && (
+            <p role="status" className="text-caption font-semibold text-sabz">
+              {notifyFeedback}
+            </p>
+          )}
 
           <div className="sheet-card overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -380,6 +393,20 @@ export function AdminAuditLogWorkspace({
                       {c.mocks_completed}M
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNotifyTarget({
+                            id: c.user_id,
+                            username: c.username,
+                            full_name: c.full_name,
+                            email: c.email,
+                          })
+                        }
+                        className="text-caption font-semibold text-lapis hover:underline cursor-pointer"
+                      >
+                        Notify
+                      </button>
                       <button
                         type="button"
                         onClick={() => openActivityForUser(c)}
@@ -704,6 +731,13 @@ export function AdminAuditLogWorkspace({
           )}
         </section>
       )}
+
+      <SendUserNotificationModal
+        open={notifyTarget !== null}
+        onClose={() => setNotifyTarget(null)}
+        targetUser={notifyTarget}
+        onSent={(msg) => setNotifyFeedback(msg)}
+      />
     </div>
   );
 }

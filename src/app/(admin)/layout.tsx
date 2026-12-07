@@ -7,6 +7,7 @@ const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/users", label: "Users" },
   { href: "/admin/jobs", label: "Jobs" },
   { href: "/admin/mcqs", label: "MCQs" },
+  { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/audit", label: "Audit Log" },
 ];
 

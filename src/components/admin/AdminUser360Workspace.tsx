@@ -13,6 +13,7 @@ import type {
 import { JobProgressDashboard } from "@/components/progress/JobProgressDashboard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { SendUserNotificationModal } from "@/components/admin/notifications/SendUserNotificationModal";
 
 interface AdminUser360WorkspaceProps {
   whoami: AdminWhoAmI;
@@ -70,7 +71,11 @@ export function AdminUser360Workspace({
     recent_audit_trail,
     login_stats,
     recent_user_activity = [],
+    recent_notifications = [],
   } = user360;
+
+  const [notifyModalOpen, setNotifyModalOpen] = useState(false);
+  const [notifyFeedback, setNotifyFeedback] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<"progress" | "sessions" | "records">(
     "progress"
@@ -274,6 +279,13 @@ export function AdminUser360Workspace({
           {whoami.is_superadmin && (
             <div className="flex flex-wrap gap-2">
               <Button
+                variant="lapis"
+                size="sm"
+                onClick={() => setNotifyModalOpen(true)}
+              >
+                Send Notification
+              </Button>
+              <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
@@ -326,6 +338,14 @@ export function AdminUser360Workspace({
             </div>
           )}
         </div>
+        {notifyFeedback && (
+          <p
+            role="status"
+            className="text-caption font-ui font-semibold text-sabz"
+          >
+            {notifyFeedback}
+          </p>
+        )}
       </section>
 
       {/* Main Inspector Tabs */}
@@ -665,6 +685,78 @@ export function AdminUser360Workspace({
             )}
           </section>
 
+          {/* Direct Notifications Sent */}
+          <section className="sheet-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+              <h3 className="text-ui font-semibold text-ink">
+                Notifications Delivered to Account ({recent_notifications.length})
+              </h3>
+              {whoami.is_superadmin && (
+                <button
+                  type="button"
+                  onClick={() => setNotifyModalOpen(true)}
+                  className="text-caption font-ui font-semibold text-lapis hover:underline cursor-pointer"
+                >
+                  + Send Notification
+                </button>
+              )}
+            </div>
+            {recent_notifications.length === 0 ? (
+              <p className="text-caption text-ink-muted">
+                No direct or trigger notifications delivered to this user yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-rule bg-sunk text-caption font-mono uppercase text-ink-muted">
+                      <th className="py-2 px-3">Sent</th>
+                      <th className="py-2 px-3">Category / Priority</th>
+                      <th className="py-2 px-3">Title &amp; Message</th>
+                      <th className="py-2 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rule text-caption">
+                    {recent_notifications.map((n) => (
+                      <tr key={n.id}>
+                        <td className="py-2 px-3 font-mono text-ink-muted whitespace-nowrap">
+                          {n.created_at.slice(0, 16).replace("T", " ")}
+                        </td>
+                        <td className="py-2 px-3 font-mono whitespace-nowrap">
+                          <span className="uppercase font-semibold text-ink">
+                            {n.kind}
+                          </span>{" "}
+                          <span className="text-ink-muted">({n.priority})</span>
+                        </td>
+                        <td className="py-2 px-3 max-w-md">
+                          <div className="font-semibold text-ink">{n.title}</div>
+                          {n.body && (
+                            <p className="text-ink-soft line-clamp-2">{n.body}</p>
+                          )}
+                        </td>
+                        <td className="py-2 px-3 font-mono whitespace-nowrap">
+                          {n.is_dismissed ? (
+                            <span className="text-ink-muted">Dismissed</span>
+                          ) : n.clicked_at ? (
+                            <span className="text-sabz font-semibold">
+                              Clicked
+                            </span>
+                          ) : n.is_read ? (
+                            <span className="text-sabz">Read</span>
+                          ) : (
+                            <span className="text-turmeric-ink font-semibold">
+                              Unread
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <section className="sheet-card p-4 space-y-3">
             <h3 className="text-ui font-semibold text-ink border-b border-rule pb-2">
@@ -890,6 +982,26 @@ export function AdminUser360Workspace({
           </div>
         </div>
       </ConfirmDialog>
+
+      <SendUserNotificationModal
+        open={notifyModalOpen}
+        onClose={() => setNotifyModalOpen(false)}
+        targetUser={{
+          id: profile.id,
+          username: profile.username,
+          full_name: profile.full_name,
+          email: profile.email,
+        }}
+        examOptions={enrollments.map((en) => ({
+          exam_id: en.exam_id,
+          short_title: en.short_title,
+          slug: en.slug,
+        }))}
+        onSent={(msg) => {
+          setNotifyFeedback(msg);
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

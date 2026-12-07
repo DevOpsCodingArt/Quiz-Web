@@ -6,11 +6,16 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminUserListRow, StaffExamRow } from "@/lib/types/admin";
 import { Button } from "@/components/ui/Button";
 import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
+import {
+  SendUserNotificationModal,
+  type QuickNotifyTarget,
+} from "@/components/admin/notifications/SendUserNotificationModal";
 
 interface AdminUsersDirectoryProps {
   initialUsers: AdminUserListRow[];
   initialTotal: number;
   exams: StaffExamRow[];
+  canNotify?: boolean;
 }
 
 const PAGE_SIZE = 25;
@@ -19,7 +24,12 @@ export function AdminUsersDirectory({
   initialUsers,
   initialTotal,
   exams,
+  canNotify = false,
 }: AdminUsersDirectoryProps) {
+  const [notifyTarget, setNotifyTarget] = useState<QuickNotifyTarget | null>(
+    null
+  );
+  const [notifyFeedback, setNotifyFeedback] = useState<string | null>(null);
   const [users, setUsers] = useState<AdminUserListRow[]>(initialUsers);
   const [total, setTotal] = useState(initialTotal);
   const [query, setQuery] = useState("");
@@ -226,6 +236,11 @@ export function AdminUsersDirectory({
           {error}
         </p>
       )}
+      {notifyFeedback && (
+        <p role="status" className="text-caption font-semibold text-sabz">
+          {notifyFeedback}
+        </p>
+      )}
 
       {users.length === 0 ? (
         <JaaliEmptyState
@@ -304,7 +319,23 @@ export function AdminUsersDirectory({
                   <td className="py-2.5 px-3 text-right font-mono mono-condensed">
                     {u.streak_days}d
                   </td>
-                  <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                  <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
+                    {canNotify && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNotifyTarget({
+                            id: u.user_id,
+                            username: u.username,
+                            full_name: u.full_name,
+                            email: u.email,
+                          })
+                        }
+                        className="text-caption font-semibold text-turmeric-ink hover:underline cursor-pointer"
+                      >
+                        Notify
+                      </button>
+                    )}
                     <Link
                       href={`/admin/users/${u.user_id}`}
                       className="text-caption font-semibold text-lapis hover:underline"
@@ -364,6 +395,18 @@ export function AdminUsersDirectory({
           </Button>
         </div>
       )}
+
+      <SendUserNotificationModal
+        open={notifyTarget !== null}
+        onClose={() => setNotifyTarget(null)}
+        targetUser={notifyTarget}
+        examOptions={exams.map((ex) => ({
+          exam_id: ex.id,
+          short_title: ex.short_title,
+          slug: ex.slug,
+        }))}
+        onSent={(msg) => setNotifyFeedback(msg)}
+      />
     </div>
   );
 }

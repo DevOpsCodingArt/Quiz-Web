@@ -140,12 +140,20 @@ export function AdminJobDetailWorkspace({
           </p>
         </div>
 
-        <Link
-          href={`/admin/mcqs?exam=${exam.id}`}
-          className="btn-lapis inline-flex items-center min-h-9 px-3.5 text-caption font-ui font-semibold"
-        >
-          Open MCQ Bank →
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/admin/notifications?audience=exam&exam=${exam.id}`}
+            className="inline-flex items-center min-h-9 px-3.5 rounded-sm border border-rule bg-sheet hover:bg-paper-hover text-caption font-ui font-semibold text-ink"
+          >
+            Notify Cohort →
+          </Link>
+          <Link
+            href={`/admin/mcqs?exam=${exam.id}`}
+            className="btn-lapis inline-flex items-center min-h-9 px-3.5 text-caption font-ui font-semibold"
+          >
+            Open MCQ Bank →
+          </Link>
+        </div>
       </div>
 
       {/* Tabs */}
