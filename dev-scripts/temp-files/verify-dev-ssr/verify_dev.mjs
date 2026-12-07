@@ -44,7 +44,7 @@ async function getAuthCookieHeader(env, email, password) {
 }
 
 const env = loadEnv();
-const baseUrl = "http://localhost:3000";
+const baseUrl = process.env.BASE_URL || "http://localhost:3000";
 const devLogPath = path.resolve(".next/dev/logs/next-development.log");
 const startOffset = fs.existsSync(devLogPath) ? fs.statSync(devLogPath).size : 0;
 
@@ -56,7 +56,14 @@ const checks = [
   { name: "GET /login (anon)", path: "/login", cookie: "", expect: [200] },
   { name: "GET /admin (anon)", path: "/admin", cookie: "", expect: [404] },
   { name: "GET /my-jobs (anon)", path: "/my-jobs", cookie: "", expect: [307] },
-  { name: "GET /my-jobs (candidate)", path: "/my-jobs", cookie: candCookie, expect: [200] },
+  { name: "GET /my-jobs (candidate)", path: "/my-jobs", cookie: candCookie, expect: [200], mustContain: "PPSC Intelligence Officer" },
+  { name: "GET /jobs/ppsc-intelligence-officer-bs16/home (anon)", path: "/jobs/ppsc-intelligence-officer-bs16/home", cookie: "", expect: [307], mustContain: "/login" },
+  { name: "GET /jobs/ppsc-intelligence-officer-bs16/home (candidate)", path: "/jobs/ppsc-intelligence-officer-bs16/home", cookie: candCookie, expect: [200], mustContain: "Prepare Mode" },
+  { name: "GET /jobs/psca-pco-2026/home (not enrolled)", path: "/jobs/psca-pco-2026/home", cookie: candCookie, expect: [200, 307], mustContain: "/my-jobs?enroll=psca-pco-2026" },
+  { name: "GET /jobs/ppsc-intelligence-officer-bs16/prepare (candidate)", path: "/jobs/ppsc-intelligence-officer-bs16/prepare", cookie: candCookie, expect: [200] },
+  { name: "GET /jobs/ppsc-intelligence-officer-bs16/mock (candidate)", path: "/jobs/ppsc-intelligence-officer-bs16/mock", cookie: candCookie, expect: [200] },
+  { name: "GET /jobs/ppsc-intelligence-officer-bs16/progress (candidate)", path: "/jobs/ppsc-intelligence-officer-bs16/progress", cookie: candCookie, expect: [200] },
+  { name: "GET /jobs/ppsc-intelligence-officer-bs16/bank (candidate)", path: "/jobs/ppsc-intelligence-officer-bs16/bank", cookie: candCookie, expect: [200] },
   { name: "GET /history (candidate)", path: "/history", cookie: candCookie, expect: [200] },
   { name: "GET /profile (candidate)", path: "/profile", cookie: candCookie, expect: [200] },
   { name: "GET /admin (candidate)", path: "/admin", cookie: candCookie, expect: [404] },
@@ -80,8 +87,9 @@ for (const c of checks) {
   if (!c.expect.includes(res.status)) {
     throw new Error(`Unexpected status for ${c.name}: got ${res.status}`);
   }
-  if (c.mustContain && !body.includes(c.mustContain) && res.headers.get("location") !== c.mustContain) {
-    throw new Error(`Expected ${c.mustContain} in ${c.name}`);
+  const loc = res.headers.get("location") || "";
+  if (c.mustContain && !body.includes(c.mustContain) && !loc.includes(c.mustContain)) {
+    throw new Error(`Expected ${c.mustContain} in ${c.name} (location=${loc})`);
   }
 }
 

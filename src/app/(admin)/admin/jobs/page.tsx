@@ -1,9 +1,23 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import { getStaffCatalog, requireAdminAccess } from "@/lib/data/admin";
+import { AdminJobsWorkspace } from "@/components/admin/AdminJobsWorkspace";
 
-export const metadata: Metadata = {
-  title: "Jobs · Control Room",
-};
+async function AdminJobsContent() {
+  await requireAdminAccess({ requireSuperadmin: true, nextPath: "/admin/jobs" });
+  const catalog = await getStaffCatalog();
+  return (
+    <AdminJobsWorkspace agencies={catalog.agencies} exams={catalog.exams} />
+  );
+}
 
 export default function AdminJobsPage() {
-  return null;
+  return (
+    <Suspense
+      fallback={
+        <div className="h-72 rounded-md bg-sheet border border-rule animate-pulse" />
+      }
+    >
+      <AdminJobsContent />
+    </Suspense>
+  );
 }

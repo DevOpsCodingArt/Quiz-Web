@@ -17,9 +17,15 @@ const ACCENT_BADGE: Record<AgencyAccent, string> = {
 
 interface AdmitJobCardProps {
   job: FeaturedJob;
+  href?: string;
+  ctaLabel?: string;
 }
 
-export function AdmitJobCard({ job }: AdmitJobCardProps) {
+export function AdmitJobCard({
+  job,
+  href,
+  ctaLabel = "Explore",
+}: AdmitJobCardProps) {
   const negLabel =
     job.negativePenalty > 0
       ? `-${job.negativePenalty.toFixed(2)} negative`
@@ -27,7 +33,7 @@ export function AdmitJobCard({ job }: AdmitJobCardProps) {
 
   return (
     <Link
-      href={`/login?job=${encodeURIComponent(job.slug)}`}
+      href={href ?? `/jobs/${encodeURIComponent(job.slug)}`}
       className={`group sheet-card border-t-3 ${ACCENT_BORDER[job.accent]} flex flex-col sm:flex-row overflow-hidden transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-lifted`}
     >
       {/* Main Admit-Card Body */}
@@ -94,7 +100,7 @@ export function AdmitJobCard({ job }: AdmitJobCardProps) {
           Track Ready
         </span>
         <span className="inline-flex items-center gap-1.5 text-ui font-ui font-semibold text-lapis">
-          Prepare
+          {ctaLabel}
           <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
             →
           </span>

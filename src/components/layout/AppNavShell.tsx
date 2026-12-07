@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { NotificationPopover } from "@/components/layout/NotificationPopover";
 import { NavLinks, type NavItem } from "@/components/layout/NavLinks";
 
 interface AppNavShellProps {
@@ -54,6 +55,7 @@ export function AppNavShell({
                 {roleLabel}
               </span>
             </div>
+            {!staffNotice && <NotificationPopover />}
             <ThemeToggle />
             <SignOutButton />
           </div>

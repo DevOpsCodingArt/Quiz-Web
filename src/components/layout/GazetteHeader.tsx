@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -13,12 +14,15 @@ export function GazetteHeader() {
           aria-label="Primary"
           className="hidden md:flex items-center gap-6 text-ui font-ui text-ink-soft"
         >
-          <a href="#jobs" className="hover:text-ink transition-colors">
+          <Link href="/jobs" className="hover:text-ink transition-colors">
             Open Jobs
-          </a>
-          <a href="#how-it-works" className="hover:text-ink transition-colors">
+          </Link>
+          <Link href="/guides" className="hover:text-ink transition-colors">
+            Guides
+          </Link>
+          <Link href="/#how-it-works" className="hover:text-ink transition-colors">
             How It Works
-          </a>
+          </Link>
         </nav>
 
         {/* Right Controls: Theme Toggle + Login Only (No Sign Up) */}

@@ -1,9 +1,47 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { requireAdminAccess } from "@/lib/data/admin";
+import type { PlatformOverviewPayload } from "@/lib/types/admin";
+import { AdminOverviewWorkspace } from "@/components/admin/AdminOverviewWorkspace";
 
-export const metadata: Metadata = {
-  title: "Control Room",
-};
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-28 rounded-md bg-sheet border border-rule" />
+        ))}
+      </div>
+      <div className="h-64 rounded-md bg-sheet border border-rule" />
+    </div>
+  );
+}
+
+async function AdminOverviewContent() {
+  await requireAdminAccess({ requireSuperadmin: true, nextPath: "/admin" });
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = supabase
+    ? await supabase.rpc("admin_get_platform_overview")
+    : { data: null, error: null };
+
+  if (error || !data) {
+    return (
+      <div className="sheet-card p-6 text-sindoor text-ui">
+        Could not load platform overview: {error?.message || "Unknown error"}
+      </div>
+    );
+  }
+
+  return (
+    <AdminOverviewWorkspace overview={data as PlatformOverviewPayload} />
+  );
+}
 
 export default function AdminOverviewPage() {
-  return null;
+  return (
+    <Suspense fallback={<OverviewSkeleton />}>
+      <AdminOverviewContent />
+    </Suspense>
+  );
 }

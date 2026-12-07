@@ -6,7 +6,12 @@ const CANDIDATE_PROTECTED_PREFIXES = [
   "/history",
   "/profile",
   "/dashboard",
+  "/prepare",
+  "/mock",
 ];
+
+const JOB_SCOPED_CANDIDATE_RE =
+  /^\/jobs\/[^/]+\/(home|prepare|mock|progress|bank)(\/|$)/;
 
 const STAFF_ROLES = new Set(["superadmin", "moderator", "support"]);
 
@@ -35,9 +40,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const isAdminRoute = isPathOrChild(pathname, "/admin");
-  const isCandidateProtected = CANDIDATE_PROTECTED_PREFIXES.some((prefix) =>
-    isPathOrChild(pathname, prefix)
-  );
+  const isCandidateProtected =
+    CANDIDATE_PROTECTED_PREFIXES.some((prefix) =>
+      isPathOrChild(pathname, prefix)
+    ) || JOB_SCOPED_CANDIDATE_RE.test(pathname);
 
   // Skip Supabase Auth network roundtrips on public routes and anonymous requests
   if (!isAdminRoute && !isCandidateProtected) {
