@@ -53,8 +53,9 @@ export function ManageUserAccessModal({
     "free_grant" | "paid" | "scholarship"
   >("free_grant");
   const [scope, setScope] = useState<"all_access" | "jobs">("all_access");
+  const firstPublished = exams.find((e) => e.is_published);
   const [selectedExamIds, setSelectedExamIds] = useState<number[]>(
-    exams[0] ? [exams[0].id] : []
+    firstPublished ? [firstPublished.id] : []
   );
   const [validDays, setValidDays] = useState<number>(90);
   const [amountPkr, setAmountPkr] = useState<number>(1000);
@@ -273,15 +274,20 @@ export function ManageUserAccessModal({
                   <button
                     key={ex.id}
                     type="button"
+                    disabled={!ex.is_published}
+                    title={!ex.is_published ? "Publish job first" : undefined}
                     onClick={() => toggleExam(ex.id)}
-                    className={`px-2.5 py-1 rounded-xs border text-caption font-mono cursor-pointer ${
-                      on
-                        ? "border-sabz-border bg-sabz-tint text-sabz font-semibold"
-                        : "border-rule bg-sunk text-ink-soft"
+                    className={`px-2.5 py-1 rounded-xs border text-caption font-mono ${
+                      !ex.is_published
+                        ? "border-rule bg-paper text-ink-muted opacity-50 cursor-not-allowed"
+                        : on
+                          ? "border-sabz-border bg-sabz-tint text-sabz font-semibold cursor-pointer"
+                          : "border-rule bg-sunk text-ink-soft cursor-pointer"
                     }`}
                   >
                     {on ? "✓ " : ""}
                     {ex.short_title}
+                    {!ex.is_published ? " [Draft]" : ""}
                   </button>
                 );
               })}

@@ -73,18 +73,27 @@ const cand = await signIn(env, "candidate@tayyari.pk", "TayyariUser#2026");
 const stamp = Date.now();
 const testUserEmail = `e2e.free.${stamp}@tayyari.pk`;
 const testUsername = `e2e_free_${String(stamp).slice(-6)}`;
+const trialUserEmail = `e2e.trial.${stamp}@tayyari.pk`;
+const trialUsername = `e2e_trial_${String(stamp).slice(-6)}`;
 const testSlug = `e2e-contract-analyst-${stamp}`;
 const testAgencyName = `E2E Agency ${stamp}`;
 
 let createdUserId = null;
+let trialUserId = null;
 let createdExamId = null;
 
 async function cleanupTestUser(uid) {
   if (!uid) return;
   await serviceClient.from("user_notifications").delete().eq("user_id", uid);
+  await serviceClient.from("quiz_attempts").delete().eq("user_id", uid);
+  await serviceClient.from("session_items").delete().eq("user_id", uid);
+  await serviceClient.from("quiz_sessions").delete().eq("user_id", uid);
+  await serviceClient.from("user_mcq_progress").delete().eq("user_id", uid);
+  await serviceClient.from("user_subject_stats").delete().eq("user_id", uid);
+  await serviceClient.from("user_exam_stats").delete().eq("user_id", uid);
+  await serviceClient.from("user_daily_activity").delete().eq("user_id", uid);
   await serviceClient.from("entitlements").delete().eq("user_id", uid);
   await serviceClient.from("user_exam_enrollments").delete().eq("user_id", uid);
-  await serviceClient.from("user_activity_events").delete().eq("user_id", uid);
   await serviceClient.from("profiles").delete().eq("id", uid);
   const { error: delAuthErr } = await serviceClient.auth.admin.deleteUser(uid);
   if (delAuthErr) {
@@ -95,7 +104,7 @@ async function cleanupTestUser(uid) {
 // Clean any stale E2E test users/exams from interrupted runs
 const { data: staleUsers } = await serviceClient.auth.admin.listUsers({ perPage: 200 });
 for (const u of staleUsers?.users ?? []) {
-  if (u.email?.startsWith("e2e.free.")) {
+  if (u.email?.startsWith("e2e.free.") || u.email?.startsWith("e2e.trial.")) {
     await cleanupTestUser(u.id);
   }
 }
@@ -202,6 +211,88 @@ try {
   const job1After = (myJobsAfter || []).find((j) => j.exam_id === 1);
   assert(job1After?.has_paid_pass === false, "Expected has_paid_pass=false on exam 1 after revoking free_full_access");
   console.log("3. Create user + immediate login + free_full_access grant & revoke verified");
+
+  // 3B. Limited-Trial (free_standard) user + pre-enrolled job MUST open every job page & RPC cleanly
+  const trialRes = await fetch(`${baseUrl}/api/admin/users/create`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: admin.cookie },
+    body: JSON.stringify({
+      email: trialUserEmail,
+      password: "E2eUserPass#2026",
+      full_name: "E2E Limited Trial Candidate",
+      username: trialUsername,
+      city: "Lahore",
+      role: "candidate",
+      enroll_exam_ids: [1],
+      access_mode: "free_standard",
+      reason: "E2E limited trial regression test",
+    }),
+  });
+  const trialBody = await trialRes.json();
+  if (trialBody?.user_id) trialUserId = trialBody.user_id;
+  assert(trialRes.status === 200 && trialBody.ok && trialBody.user_id, `Limited trial create failed: ${trialRes.status}: ${JSON.stringify(trialBody)}`);
+
+  const trialUser = await signIn(env, trialUserEmail, "E2eUserPass#2026");
+
+  // RPC schema verification for get_job_progress
+  const { data: prog, error: progErr } = await trialUser.sb.rpc("get_job_progress", { p_exam_id: 1 });
+  assert(!progErr && prog?.job?.slug === "ppsc-intelligence-officer-bs16", `get_job_progress failed: ${progErr?.message}`);
+  assert(prog.enrollment?.has_paid_pass === false, "Limited trial user must have has_paid_pass=false on paid exam 1");
+  assert(Array.isArray(prog.subjects) && prog.subjects.length > 0 && prog.subjects[0].name, "build_job_progress subjects[].name missing");
+  assert(Array.isArray(prog.mock_trend), "build_job_progress mock_trend must be an array");
+  assert(typeof prog.activity?.today_answers === "number" && Array.isArray(prog.activity?.heatmap_84d), "build_job_progress activity schema mismatch");
+
+  // Every candidate job SSR route must render HTTP 200 (NO redirect back to /my-jobs?enroll=...)
+  for (const subPath of [
+    "/my-jobs",
+    "/jobs/ppsc-intelligence-officer-bs16/home",
+    "/jobs/ppsc-intelligence-officer-bs16/prepare",
+    "/jobs/ppsc-intelligence-officer-bs16/mock",
+    "/jobs/ppsc-intelligence-officer-bs16/bank",
+    "/jobs/ppsc-intelligence-officer-bs16/progress",
+  ]) {
+    const r = await fetch(`${baseUrl}${subPath}`, {
+      headers: { cookie: trialUser.cookie },
+      redirect: "manual",
+    });
+    assert(r.status === 200, `Limited-trial user ${subPath} returned HTTP ${r.status} (location=${r.headers.get("location")})`);
+  }
+
+  // Test Prepare session lifecycle + Free Mock creation as limited trial user
+  const { data: prepSess, error: prepErr } = await trialUser.sb.rpc("create_prepare_session", {
+    p_exam_id: 1,
+    p_config: { pool: "mix", count: 5, time_mode: "none", fill_fallback: true },
+    p_remember_defaults: false,
+  });
+  assert(!prepErr && prepSess?.session_id, `Limited-trial create_prepare_session failed: ${prepErr?.message}`);
+
+  const { error: ansErr } = await trialUser.sb.rpc("check_prepare_answer", {
+    p_session_id: prepSess.session_id,
+    p_seq_no: 1,
+    p_selected_option: "A",
+    p_time_spent_ms: 1500,
+    p_confidence: "sure",
+  });
+  assert(!ansErr, `Limited-trial check_prepare_answer failed: ${ansErr?.message}`);
+
+  const { error: finErr } = await trialUser.sb.rpc("finish_prepare_session", {
+    p_session_id: prepSess.session_id,
+  });
+  assert(!finErr, `Limited-trial finish_prepare_session failed: ${finErr?.message}`);
+
+  const { data: mockSess, error: mockErr } = await trialUser.sb.rpc("create_mock_session", {
+    p_exam_id: 1,
+    p_kind: "mini_25",
+  });
+  assert(!mockErr && mockSess?.session_id, `Limited-trial create_mock_session failed: ${mockErr?.message}`);
+
+  // Also test Admin User-360 SSR for limited trial user
+  const u360Res = await fetch(`${baseUrl}/admin/users/${trialUserId}`, {
+    headers: { cookie: admin.cookie },
+    redirect: "manual",
+  });
+  assert(u360Res.status === 200, `Admin User-360 failed for limited trial user: HTTP ${u360Res.status}`);
+  console.log("3B. Limited-trial user job open (/my-jobs, home, prepare, mock, bank, progress, sessions, User-360) verified");
 
   // 4. Free-text Agency + Extended Job Config + Subjects + Bulk Import + Notice + Publish
   const { data: newExamId, error: examErr } = await admin.sb.rpc("admin_upsert_exam", {
@@ -335,5 +426,8 @@ try {
   await serviceClient.from("agencies").delete().eq("name", testAgencyName);
   if (createdUserId) {
     await cleanupTestUser(createdUserId);
+  }
+  if (trialUserId) {
+    await cleanupTestUser(trialUserId);
   }
 }

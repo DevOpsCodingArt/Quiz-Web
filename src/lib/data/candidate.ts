@@ -104,7 +104,16 @@ export async function getJobContextBySlug(
       .limit(3),
   ]);
 
-  if (progressRes.error || !progressRes.data) {
+  if (progressRes.error) {
+    if (
+      progressRes.error.message.includes("not_enrolled_in_job") ||
+      progressRes.error.code === "42501"
+    ) {
+      return { status: "not_enrolled", examId: exam.id, slug: exam.slug };
+    }
+    throw new Error(`get_job_progress failed: ${progressRes.error.message}`);
+  }
+  if (!progressRes.data) {
     return { status: "not_enrolled", examId: exam.id, slug: exam.slug };
   }
 

@@ -55,8 +55,9 @@ export function CreateUserModal({
     "candidate"
   );
 
+  const firstPublished = exams.find((e) => e.is_published);
   const [enrollIds, setEnrollIds] = useState<number[]>(
-    exams[0] ? [exams[0].id] : []
+    firstPublished ? [firstPublished.id] : []
   );
   const [accessMode, setAccessMode] = useState<
     "free_standard" | "free_full_access" | "paid_pass"
@@ -65,7 +66,7 @@ export function CreateUserModal({
     "all_access"
   );
   const [accessExamIds, setAccessExamIds] = useState<number[]>(
-    exams[0] ? [exams[0].id] : []
+    firstPublished ? [firstPublished.id] : []
   );
   const [validDays, setValidDays] = useState<number>(90);
   const [amountPkr, setAmountPkr] = useState<number>(1000);
@@ -91,10 +92,10 @@ export function CreateUserModal({
     setPhone("");
     setCity("Lahore");
     setRole("candidate");
-    setEnrollIds(exams[0] ? [exams[0].id] : []);
+    setEnrollIds(firstPublished ? [firstPublished.id] : []);
     setAccessMode("free_standard");
     setAccessScope("all_access");
-    setAccessExamIds(exams[0] ? [exams[0].id] : []);
+    setAccessExamIds(firstPublished ? [firstPublished.id] : []);
     setValidDays(90);
     setAmountPkr(1000);
     setPaymentRef("");
@@ -117,6 +118,14 @@ export function CreateUserModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (
+      accessMode !== "free_standard" &&
+      accessScope === "jobs" &&
+      accessExamIds.length === 0
+    ) {
+      setError("Select at least one published job track for Specific Job(s) access.");
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -371,15 +380,20 @@ export function CreateUserModal({
                     <button
                       key={ex.id}
                       type="button"
+                      disabled={!ex.is_published}
+                      title={!ex.is_published ? "Publish job before enrolling candidates" : undefined}
                       onClick={() => toggleId(enrollIds, setEnrollIds, ex.id)}
-                      className={`px-2.5 py-1 rounded-sm border text-caption font-mono cursor-pointer transition-colors ${
-                        checked
-                          ? "border-lapis bg-lapis-tint text-lapis font-semibold"
-                          : "border-rule bg-sunk text-ink-soft hover:text-ink"
+                      className={`px-2.5 py-1 rounded-sm border text-caption font-mono transition-colors ${
+                        !ex.is_published
+                          ? "border-rule bg-paper text-ink-muted opacity-50 cursor-not-allowed"
+                          : checked
+                            ? "border-lapis bg-lapis-tint text-lapis font-semibold cursor-pointer"
+                            : "border-rule bg-sunk text-ink-soft hover:text-ink cursor-pointer"
                       }`}
                     >
                       {checked ? "✓ " : ""}
                       {ex.short_title}
+                      {!ex.is_published ? " [Draft]" : ""}
                     </button>
                   );
                 })}
@@ -483,20 +497,26 @@ export function CreateUserModal({
                         <button
                           key={ex.id}
                           type="button"
+                          disabled={!ex.is_published}
+                          title={!ex.is_published ? "Publish job first" : undefined}
                           onClick={() =>
                             toggleId(accessExamIds, setAccessExamIds, ex.id)
                           }
-                          className={`px-2 py-1 rounded-xs border text-caption font-mono cursor-pointer ${
-                            picked
-                              ? "border-sabz-border bg-sabz-tint text-sabz font-semibold"
-                              : "border-rule bg-paper text-ink-soft"
+                          className={`px-2 py-1 rounded-xs border text-caption font-mono ${
+                            !ex.is_published
+                              ? "border-rule bg-paper text-ink-muted opacity-50 cursor-not-allowed"
+                              : picked
+                                ? "border-sabz-border bg-sabz-tint text-sabz font-semibold cursor-pointer"
+                                : "border-rule bg-paper text-ink-soft cursor-pointer"
                           }`}
                         >
                           {picked ? "✓ " : ""}
                           {ex.short_title} (
-                          {(ex.access_price_pkr ?? 0) === 0
-                            ? "Free"
-                            : `PKR ${ex.access_price_pkr}`}
+                          {!ex.is_published
+                            ? "Draft"
+                            : (ex.access_price_pkr ?? 0) === 0
+                              ? "Free"
+                              : `PKR ${ex.access_price_pkr}`}
                           )
                         </button>
                       );

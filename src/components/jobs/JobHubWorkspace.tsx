@@ -467,7 +467,7 @@ export function JobHubWorkspace({
           )}
           {coverage.due_review_count > 0 && (
             <Link
-              href={`${base}/prepare?pool=due&count=20`}
+              href={`${base}/prepare?pool=wrong&count=20`}
               className="inline-flex items-center min-h-9 px-3 rounded-sm border border-turmeric-border bg-turmeric-tint text-turmeric-ink text-caption font-ui font-semibold hover:underline"
             >
               Review {coverage.due_review_count} Due →
