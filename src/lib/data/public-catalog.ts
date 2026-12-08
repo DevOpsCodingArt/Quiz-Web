@@ -74,7 +74,7 @@ export async function getPublicCatalogJobs(): Promise<FeaturedJob[]> {
     const { data, error } = await supabase
       .from("exams")
       .select(
-        "id, slug, title, bps_scale, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, agencies(slug, short_name, name), subjects(id)"
+        "id, slug, title, bps_scale, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, employment_type, contract_duration, apply_url, access_price_pkr, agencies(slug, short_name, name), subjects(id)"
       )
       .eq("is_published", true)
       .order("display_order", { ascending: true });
@@ -104,6 +104,11 @@ export async function getPublicCatalogJobs(): Promise<FeaturedJob[]> {
         mockMinutes: row.mock_duration_minutes ?? 90,
         negativePenalty: Number(row.negative_marking_penalty ?? 0),
         subjectsCount: subjects.length,
+        employmentType:
+          row.employment_type === "contract" ? "contract" : "permanent",
+        contractDuration: row.contract_duration || "",
+        applyUrl: row.apply_url || "",
+        accessPricePkr: Number(row.access_price_pkr ?? 0),
       };
     });
   } catch {
@@ -128,7 +133,7 @@ export async function getPublicJobDetail(
     const { data: exam, error } = await supabase
       .from("exams")
       .select(
-        "id, slug, title, short_title, bps_scale, department, description, syllabus_summary_md, cutoff_guidance_md, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, passing_percentage, official_test_date, agencies(slug, short_name, name), subjects(id, name, weight_pct, mock_allocation, question_count, display_order, is_active)"
+        "id, slug, title, short_title, bps_scale, department, description, syllabus_summary_md, cutoff_guidance_md, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, passing_percentage, official_test_date, employment_type, contract_duration, apply_url, access_price_pkr, agencies(slug, short_name, name), subjects(id, name, weight_pct, mock_allocation, question_count, display_order, is_active)"
       )
       .eq("slug", slug)
       .eq("is_published", true)
@@ -180,6 +185,11 @@ export async function getPublicJobDetail(
         negativePenalty: Number(exam.negative_marking_penalty ?? 0),
         passingPercentage: Number(exam.passing_percentage ?? 40),
         officialTestDate: exam.official_test_date ?? null,
+        employmentType:
+          exam.employment_type === "contract" ? "contract" : "permanent",
+        contractDuration: exam.contract_duration || "",
+        applyUrl: exam.apply_url || "",
+        accessPricePkr: Number(exam.access_price_pkr ?? 0),
         subjectsCount: activeSubjs.length,
         subjects: activeSubjs.map((s) => ({
           id: s.id,

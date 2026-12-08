@@ -9,10 +9,12 @@ import type {
   AdminUser360Payload,
   AdminUserJobProgressPayload,
   AdminWhoAmI,
+  StaffExamRow,
 } from "@/lib/types/admin";
 import { JobProgressDashboard } from "@/components/progress/JobProgressDashboard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { ManageUserAccessModal } from "@/components/admin/ManageUserAccessModal";
 import { SendUserNotificationModal } from "@/components/admin/notifications/SendUserNotificationModal";
 import {
   ProfileChangeDiffList,
@@ -25,6 +27,7 @@ interface AdminUser360WorkspaceProps {
   user360: AdminUser360Payload;
   initialJobProgress: AdminUserJobProgressPayload | null;
   todayIso: string;
+  exams?: StaffExamRow[];
 }
 
 interface AdminSessionRow {
@@ -66,6 +69,7 @@ export function AdminUser360Workspace({
   user360,
   initialJobProgress,
   todayIso,
+  exams = [],
 }: AdminUser360WorkspaceProps) {
   const router = useRouter();
   const {
@@ -106,17 +110,14 @@ export function AdminUser360Workspace({
   const [forensicLoading, setForensicLoading] = useState(false);
 
   // Governance modal state
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
   const [govAction, setGovAction] = useState<
-    "role" | "status" | "grant" | "reset" | null
+    "role" | "status" | "reset" | null
   >(null);
   const [govRole, setGovRole] = useState<AppRole>(profile.role);
   const [govStatus, setGovStatus] = useState<"active" | "suspended" | "deleted">(
     profile.status === "suspended" ? "active" : "suspended"
   );
-  const [govPlan, setGovPlan] = useState<"job_pass" | "all_access" | "manual_grant">(
-    "job_pass"
-  );
-  const [govDays, setGovDays] = useState(30);
   const [govExamId, setGovExamId] = useState<number>(
     enrollments[0]?.exam_id ?? 1
   );
@@ -193,15 +194,6 @@ export function AdminUser360Workspace({
         const { error } = await supabase.rpc("admin_set_user_status", {
           p_target_user_id: profile.id,
           p_new_status: govStatus,
-          p_reason: govReason.trim(),
-        });
-        if (error) throw new Error(error.message);
-      } else if (govAction === "grant") {
-        const { error } = await supabase.rpc("admin_grant_entitlement", {
-          p_target_user_id: profile.id,
-          p_plan: govPlan,
-          p_exam_id: govPlan === "all_access" ? null : govExamId,
-          p_valid_days: govDays,
           p_reason: govReason.trim(),
         });
         if (error) throw new Error(error.message);
@@ -303,13 +295,9 @@ export function AdminUser360Workspace({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setGovError(null);
-                  setGovReason("");
-                  setGovAction("grant");
-                }}
+                onClick={() => setAccessModalOpen(true)}
               >
-                Grant Pass
+                Grant / Free Access
               </Button>
               <Button
                 variant="outline"
@@ -878,24 +866,56 @@ export function AdminUser360Workspace({
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <section className="sheet-card p-4 space-y-3">
-            <h3 className="text-ui font-semibold text-ink border-b border-rule pb-2">
-              Entitlements ({entitlements.length})
-            </h3>
+            <div className="flex items-center justify-between border-b border-rule pb-2">
+              <h3 className="text-ui font-semibold text-ink">
+                Entitlements ({entitlements.length})
+              </h3>
+              {whoami.is_superadmin && (
+                <button
+                  type="button"
+                  onClick={() => setAccessModalOpen(true)}
+                  className="text-caption font-ui font-semibold text-lapis hover:underline"
+                >
+                  Manage Passes
+                </button>
+              )}
+            </div>
             {entitlements.length === 0 ? (
               <p className="text-caption text-ink-muted">Free plan only.</p>
             ) : (
               <ul className="divide-y divide-rule text-caption font-mono">
-                {entitlements.map((e) => (
-                  <li key={e.id} className="py-2 space-y-0.5">
-                    <div className="font-semibold text-ink uppercase">
-                      {e.plan} ({e.status})
-                    </div>
-                    <div className="text-ink-muted">
-                      Until {e.valid_until.slice(0, 10)} · {e.provider}
-                    </div>
-                    {e.notes && <div className="font-ui">{e.notes}</div>}
-                  </li>
-                ))}
+                {entitlements.map((e) => {
+                  const isFree =
+                    e.access_kind === "free_grant" || e.amount_pkr === 0;
+                  const kindLabel =
+                    e.access_kind === "scholarship"
+                      ? "SCHOLARSHIP"
+                      : isFree
+                        ? "FREE ACCESS"
+                        : `PAID · PKR ${e.amount_pkr}`;
+                  return (
+                    <li key={e.id} className="py-2 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-ink uppercase">
+                          {e.plan} ({e.status})
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-sm border text-caption font-semibold ${
+                            isFree || e.access_kind === "scholarship"
+                              ? "border-sabz-border bg-sabz-tint text-sabz"
+                              : "border-lapis-border bg-lapis-tint text-lapis"
+                          }`}
+                        >
+                          {kindLabel}
+                        </span>
+                      </div>
+                      <div className="text-ink-muted">
+                        Until {e.valid_until.slice(0, 10)} · {e.provider}
+                      </div>
+                      {e.notes && <div className="font-ui">{e.notes}</div>}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -964,9 +984,7 @@ export function AdminUser360Workspace({
             ? "Change Account Role"
             : govAction === "status"
               ? `${govStatus === "suspended" ? "Suspend" : "Reactivate"} Account`
-              : govAction === "grant"
-                ? "Grant Manual Pass"
-                : "Reset User Job Progress"
+              : "Reset User Job Progress"
         }
         description="Every governance mutation writes an immutable entry to admin_audit_log."
       >
@@ -987,60 +1005,6 @@ export function AdminUser360Workspace({
                 <option value="superadmin">superadmin</option>
               </select>
             </div>
-          )}
-
-          {govAction === "grant" && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-semibold uppercase text-ink-soft mb-1">
-                    Plan
-                  </label>
-                  <select
-                    value={govPlan}
-                    onChange={(e) =>
-                      setGovPlan(e.target.value as typeof govPlan)
-                    }
-                    className="w-full h-10 px-2.5 rounded-sm border border-rule bg-paper text-caption font-mono text-ink"
-                  >
-                    <option value="job_pass">job_pass</option>
-                    <option value="all_access">all_access</option>
-                    <option value="manual_grant">manual_grant</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-semibold uppercase text-ink-soft mb-1">
-                    Valid Days
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={govDays}
-                    onChange={(e) => setGovDays(Number(e.target.value) || 30)}
-                    className="w-full h-10 px-3 rounded-sm border border-rule bg-paper text-ui font-mono text-ink"
-                  />
-                </div>
-              </div>
-              {govPlan !== "all_access" && enrollments.length > 0 && (
-                <div>
-                  <label className="block text-caption font-semibold uppercase text-ink-soft mb-1">
-                    Job Track
-                  </label>
-                  <select
-                    value={govExamId}
-                    onChange={(e) => setGovExamId(Number(e.target.value))}
-                    className="w-full h-10 px-3 rounded-sm border border-rule bg-paper text-ui font-ui text-ink"
-                  >
-                    {enrollments.map((en) => (
-                      <option key={en.exam_id} value={en.exam_id}>
-                        {en.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </>
           )}
 
           {govAction === "reset" && (
@@ -1101,6 +1065,23 @@ export function AdminUser360Workspace({
           </div>
         </div>
       </ConfirmDialog>
+
+      <ManageUserAccessModal
+        open={accessModalOpen}
+        onClose={() => setAccessModalOpen(false)}
+        targetUser={{
+          user_id: profile.id,
+          username: profile.username,
+          full_name: profile.full_name,
+          email: profile.email,
+        }}
+        exams={exams}
+        activePasses={entitlements}
+        onUpdated={(msg) => {
+          setNotifyFeedback(msg);
+          router.refresh();
+        }}
+      />
 
       <SendUserNotificationModal
         open={notifyModalOpen}

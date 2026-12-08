@@ -31,6 +31,15 @@ export function AdmitJobCard({
       ? `-${job.negativePenalty.toFixed(2)} negative`
       : "No negative marking";
 
+  const isContract = job.employmentType === "contract";
+  const employmentLabel = isContract
+    ? `Contract${job.contractDuration ? ` · ${job.contractDuration}` : ""}`
+    : "Permanent";
+  const priceLabel =
+    (job.accessPricePkr ?? 0) === 0
+      ? "Free Open"
+      : `PKR ${job.accessPricePkr}`;
+
   return (
     <Link
       href={href ?? `/jobs/${encodeURIComponent(job.slug)}`}
@@ -40,14 +49,28 @@ export function AdmitJobCard({
       <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-mono font-semibold uppercase ${ACCENT_BADGE[job.accent]}`}
-            >
-              {job.agencyShort}
-            </span>
-            <span className="text-caption font-mono text-ink-muted uppercase">
-              {job.bpsScale}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-mono font-semibold uppercase ${ACCENT_BADGE[job.accent]}`}
+              >
+                {job.agencyShort}
+              </span>
+              <span className="px-2 py-0.5 rounded-xs border border-rule bg-sunk text-caption font-mono text-ink-soft">
+                {employmentLabel}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-caption font-mono">
+              <span
+                className={
+                  (job.accessPricePkr ?? 0) === 0
+                    ? "text-sabz font-semibold uppercase"
+                    : "text-lapis font-semibold uppercase"
+                }
+              >
+                {priceLabel}
+              </span>
+              <span className="text-ink-muted uppercase">{job.bpsScale}</span>
+            </div>
           </div>
 
           <div>

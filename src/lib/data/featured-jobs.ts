@@ -17,6 +17,10 @@ export interface FeaturedJob {
   mockMinutes: number;
   negativePenalty: number;
   subjectsCount: number;
+  employmentType?: "permanent" | "contract";
+  contractDuration?: string;
+  applyUrl?: string;
+  accessPricePkr?: number;
 }
 
 interface SampleMcqOption {
@@ -52,6 +56,10 @@ const FALLBACK_JOBS: FeaturedJob[] = [
     mockMinutes: 90,
     negativePenalty: 0.25,
     subjectsCount: 10,
+    employmentType: "permanent",
+    contractDuration: "",
+    applyUrl: "",
+    accessPricePkr: 1000,
   },
   {
     id: 2,
@@ -67,6 +75,10 @@ const FALLBACK_JOBS: FeaturedJob[] = [
     mockMinutes: 90,
     negativePenalty: 0,
     subjectsCount: 7,
+    employmentType: "contract",
+    contractDuration: "3 Years",
+    applyUrl: "",
+    accessPricePkr: 1000,
   },
 ];
 
@@ -115,7 +127,7 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
     const { data, error } = await supabase
       .from("exams")
       .select(
-        "id, slug, title, bps_scale, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, agencies(slug, short_name, name), subjects(id)"
+        "id, slug, title, bps_scale, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, employment_type, contract_duration, apply_url, access_price_pkr, agencies(slug, short_name, name), subjects(id)"
       )
       .eq("is_published", true)
       .order("display_order", { ascending: true })
@@ -146,6 +158,11 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
         mockMinutes: row.mock_duration_minutes ?? 90,
         negativePenalty: Number(row.negative_marking_penalty ?? 0),
         subjectsCount: subjects.length,
+        employmentType:
+          row.employment_type === "contract" ? "contract" : "permanent",
+        contractDuration: row.contract_duration || "",
+        applyUrl: row.apply_url || "",
+        accessPricePkr: Number(row.access_price_pkr ?? 0),
       };
     });
   } catch {

@@ -11,6 +11,11 @@ import type {
 import { Button } from "@/components/ui/Button";
 import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
 import { ProfileChangeRequestsPanel } from "@/components/admin/ProfileChangeRequestsPanel";
+import { CreateUserModal } from "@/components/admin/CreateUserModal";
+import {
+  ManageUserAccessModal,
+  type AccessTargetUser,
+} from "@/components/admin/ManageUserAccessModal";
 import {
   SendUserNotificationModal,
   type QuickNotifyTarget,
@@ -40,6 +45,10 @@ export function AdminUsersDirectory({
   const [activeTab, setActiveTab] = useState<"users" | "requests">("users");
   const [pendingChanges, setPendingChanges] = useState(initialPendingChanges);
   const [notifyTarget, setNotifyTarget] = useState<QuickNotifyTarget | null>(
+    null
+  );
+  const [createOpen, setCreateOpen] = useState(false);
+  const [accessTarget, setAccessTarget] = useState<AccessTargetUser | null>(
     null
   );
   const [notifyFeedback, setNotifyFeedback] = useState<string | null>(null);
@@ -128,13 +137,25 @@ export function AdminUsersDirectory({
             mirror
           </p>
         </div>
-        <span className="text-caption font-mono text-ink-muted">
-          {activeTab === "users"
-            ? loading
-              ? "Querying..."
-              : `${total} accounts`
-            : `${pendingChanges} pending`}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          {canNotify && (
+            <Button
+              type="button"
+              variant="lapis"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+            >
+              + Create User &amp; Access
+            </Button>
+          )}
+          <span className="text-caption font-mono text-ink-muted">
+            {activeTab === "users"
+              ? loading
+                ? "Querying..."
+                : `${total} accounts`
+              : `${pendingChanges} pending`}
+          </span>
+        </div>
       </div>
 
       {canNotify && (
@@ -392,6 +413,22 @@ export function AdminUsersDirectory({
                       <button
                         type="button"
                         onClick={() =>
+                          setAccessTarget({
+                            user_id: u.user_id,
+                            username: u.username,
+                            full_name: u.full_name,
+                            email: u.email,
+                          })
+                        }
+                        className="text-caption font-semibold text-sabz hover:underline cursor-pointer"
+                      >
+                        Access
+                      </button>
+                    )}
+                    {canNotify && (
+                      <button
+                        type="button"
+                        onClick={() =>
                           setNotifyTarget({
                             id: u.user_id,
                             username: u.username,
@@ -476,6 +513,43 @@ export function AdminUsersDirectory({
           slug: ex.slug,
         }))}
         onSent={(msg) => setNotifyFeedback(msg)}
+      />
+
+      <CreateUserModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        exams={exams}
+        onCreated={(info) => {
+          setNotifyFeedback(
+            `Account @${info.username} (${info.email}) provisioned.`
+          );
+          void loadUsers({
+            q: query.trim(),
+            exam: examId,
+            st: status,
+            paid: paidOnly,
+            sort: sortBy,
+            p: 0,
+          });
+        }}
+      />
+
+      <ManageUserAccessModal
+        open={accessTarget !== null}
+        onClose={() => setAccessTarget(null)}
+        targetUser={accessTarget}
+        exams={exams}
+        onUpdated={(msg) => {
+          setNotifyFeedback(msg);
+          void loadUsers({
+            q: query.trim(),
+            exam: examId,
+            st: status,
+            paid: paidOnly,
+            sort: sortBy,
+            p: page,
+          });
+        }}
       />
     </div>
   );

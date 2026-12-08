@@ -25,6 +25,7 @@ export interface PlatformOverviewPayload {
     answers_today: number;
     mocks_today: number;
     active_paid_users: number;
+    active_free_grants?: number;
     revenue_total_pkr: number;
     open_mcq_reports: number;
   };
@@ -34,6 +35,8 @@ export interface PlatformOverviewPayload {
     title: string;
     short_title: string;
     is_published: boolean;
+    employment_type?: "permanent" | "contract";
+    access_price_pkr?: number;
     total_mcqs: number;
     enrolled_active: number;
     active_7d_users: number;
@@ -114,6 +117,7 @@ export interface AdminUser360Payload {
     valid_from: string;
     valid_until: string;
     amount_pkr: number;
+    access_kind?: "paid" | "free_grant" | "scholarship";
     provider: string;
     notes: string;
     created_at: string;
@@ -248,10 +252,26 @@ export interface StaffExamRow {
   free_daily_mcq_limit: number;
   free_mock_limit: number;
   has_urdu: boolean;
+  employment_type?: "permanent" | "contract";
+  contract_duration?: string;
+  apply_url?: string;
+  access_price_pkr?: number;
   official_test_date: string | null;
   is_published: boolean;
   display_order: number;
   subjects: StaffSubjectRow[];
+  announcements?: StaffAnnouncementRow[];
+}
+
+export interface StaffAnnouncementRow {
+  id: number;
+  exam_id: number;
+  kind: "test_date" | "syllabus" | "admit_card" | "result" | "update";
+  title: string;
+  body_md: string;
+  official_url: string;
+  is_published: boolean;
+  published_at: string;
 }
 
 export interface AdminJobAnalyticsPayload {

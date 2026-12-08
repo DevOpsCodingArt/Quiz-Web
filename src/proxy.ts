@@ -39,7 +39,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  const isAdminRoute = isPathOrChild(pathname, "/admin");
+  const isAdminRoute =
+    isPathOrChild(pathname, "/admin") || isPathOrChild(pathname, "/api/admin");
   const isCandidateProtected =
     CANDIDATE_PROTECTED_PREFIXES.some((prefix) =>
       isPathOrChild(pathname, prefix)

@@ -6,6 +6,7 @@ interface ConfirmDialogProps {
   open: boolean;
   title: string;
   description?: string;
+  maxWidthClass?: string;
   onClose: () => void;
   children: ReactNode;
 }
@@ -14,6 +15,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  maxWidthClass = "max-w-md",
   onClose,
   children,
 }: ConfirmDialogProps) {
@@ -38,7 +40,7 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="gazette-frame w-full max-w-md p-6 space-y-4">
+      <div className={`gazette-frame w-full ${maxWidthClass} p-6 space-y-4`}>
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h2

@@ -28,7 +28,7 @@ export async function getPublishedCatalogJobs(): Promise<CatalogJobOption[]> {
   const { data, error } = await supabase
     .from("exams")
     .select(
-      "id, slug, title, short_title, bps_scale, department, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, official_test_date, agencies(short_name, name, theme_accent), subjects(id)"
+      "id, slug, title, short_title, bps_scale, department, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, official_test_date, employment_type, contract_duration, apply_url, access_price_pkr, agencies(short_name, name, theme_accent), subjects(id)"
     )
     .eq("is_published", true)
     .order("display_order", { ascending: true });
@@ -51,6 +51,11 @@ export async function getPublishedCatalogJobs(): Promise<CatalogJobOption[]> {
       mock_duration_minutes: row.mock_duration_minutes ?? 90,
       negative_marking_penalty: Number(row.negative_marking_penalty ?? 0),
       official_test_date: row.official_test_date ?? null,
+      employment_type:
+        row.employment_type === "contract" ? "contract" : "permanent",
+      contract_duration: row.contract_duration || "",
+      apply_url: row.apply_url || "",
+      access_price_pkr: Number(row.access_price_pkr ?? 0),
       agency_short: agency?.short_name ?? "JOB",
       agency_name: agency?.name ?? "Competitive Examination",
       theme_accent: toAccent(agency?.theme_accent),

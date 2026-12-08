@@ -29,6 +29,11 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
     job.negativePenalty > 0
       ? `-${job.negativePenalty.toFixed(2)} per wrong`
       : "No negative marking";
+  const employmentLabel =
+    job.employmentType === "contract"
+      ? `Contract${job.contractDuration ? ` · ${job.contractDuration}` : ""}`
+      : "Permanent";
+  const pricePkr = job.accessPricePkr ?? 0;
 
   return (
     <main className="flex-1 mx-auto w-full max-w-app px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-10">
@@ -45,6 +50,18 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
           <div className="flex flex-wrap items-center gap-2 text-caption font-mono">
             <span className="px-2 py-0.5 rounded-xs border border-lapis-border bg-lapis-tint text-lapis font-semibold uppercase">
               {job.agencyShort}
+            </span>
+            <span className="px-2 py-0.5 rounded-xs border border-rule bg-sunk text-ink-soft uppercase">
+              {employmentLabel}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-xs border uppercase font-semibold ${
+                pricePkr === 0
+                  ? "border-sabz-border bg-sabz-tint text-sabz"
+                  : "border-lapis-border bg-lapis-tint text-lapis"
+              }`}
+            >
+              {pricePkr === 0 ? "Free Open Access" : `Pass: PKR ${pricePkr}`}
             </span>
             <span className="text-ink-muted uppercase">{job.bpsScale}</span>
             {job.department && (
@@ -96,10 +113,22 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
             href={`/login?job=${encodeURIComponent(job.slug)}`}
             className="btn-turmeric inline-flex items-center justify-center min-h-12 px-6 text-ui font-ui font-semibold text-center"
           >
-            Start Free Preparation →
+            {pricePkr === 0 ? "Start Free Preparation →" : "Start Preparation →"}
           </Link>
+          {job.applyUrl && (
+            <a
+              href={job.applyUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center min-h-10 px-4 rounded-sm border border-rule bg-sheet hover:bg-paper-hover text-caption font-ui font-semibold text-lapis text-center"
+            >
+              Official Apply Portal ↗
+            </a>
+          )}
           <p className="text-caption font-mono text-ink-muted text-center">
-            Free Prepare MCQs daily · 1 Free Full Mock
+            {pricePkr === 0
+              ? "100% Free Open Access · Unlimited Mocks"
+              : `Free Prepare MCQs daily · 1 Free Full Mock`}
           </p>
         </div>
       </section>

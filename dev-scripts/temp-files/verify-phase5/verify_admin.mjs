@@ -80,7 +80,7 @@ const pages = [
   { path: "/admin", mustContain: "Platform Overview" },
   { path: "/admin/users", mustContain: "Users Directory" },
   { path: `/admin/users/${cand.userId}`, mustContain: "Job Progress Mirror" },
-  { path: "/admin/jobs", mustContain: "Jobs &amp; Syllabus CMS" },
+  { path: "/admin/jobs", mustContain: "Jobs &amp; Syllabus Studio" },
   { path: "/admin/jobs/ppsc-intelligence-officer-bs16", mustContain: "Candidate Activation Funnel" },
   { path: "/admin/mcqs", mustContain: "MCQ Bank" },
   { path: "/admin/mcqs/reports", mustContain: "MCQ Reports Triage" },

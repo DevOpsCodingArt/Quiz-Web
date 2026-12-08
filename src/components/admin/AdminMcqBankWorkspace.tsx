@@ -5,25 +5,10 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminWhoAmI, StaffExamRow } from "@/lib/types/admin";
 import { AdminMcqSubnav } from "@/components/admin/AdminMcqSubnav";
 import { FixMcqKeyModal } from "@/components/admin/FixMcqKeyModal";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { McqEditorModal, type StaffMcqRow } from "@/components/admin/McqEditorModal";
 import { Button } from "@/components/ui/Button";
 
-export interface StaffMcqRow {
-  mcq_id: number;
-  exam_id: number;
-  subject_id: number;
-  subject_name: string;
-  subject_seq: number;
-  question: string;
-  correct_option: string;
-  correct_answer: string;
-  has_why: boolean;
-  has_extra: boolean;
-  is_public_sample: boolean;
-  is_canary: boolean;
-  status: "verified" | "needs_review" | "archived";
-  updated_at: string;
-}
+export type { StaffMcqRow };
 
 interface AdminMcqBankWorkspaceProps {
   whoami: AdminWhoAmI;
@@ -56,20 +41,6 @@ export function AdminMcqBankWorkspace({
   // Editor modal state
   const [editorOpen, setEditorOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
-  const [editSubjId, setEditSubjId] = useState<number>(
-    exams.find((e) => e.id === initialExamId)?.subjects[0]?.id ?? 1
-  );
-  const [editQ, setEditQ] = useState("");
-  const [editA, setEditA] = useState("");
-  const [editB, setEditB] = useState("");
-  const [editC, setEditC] = useState("");
-  const [editD, setEditD] = useState("");
-  const [editKey, setEditKey] = useState("A");
-  const [editWhy, setEditWhy] = useState("");
-  const [editExtra, setEditExtra] = useState("");
-  const [editStatus, setEditStatus] = useState<"verified" | "needs_review" | "archived">("verified");
-  const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
 
   const [fixTarget, setFixTarget] = useState<StaffMcqRow | null>(null);
 
@@ -106,83 +77,14 @@ export function AdminMcqBankWorkspace({
     []
   );
 
-  async function openEditMcq(mcqId: number) {
-    setEditError(null);
-    const supabase = createSupabaseBrowserClient();
-    const { data } = await supabase.rpc("staff_get_mcq_detail", {
-      p_mcq_id: mcqId,
-    });
-    const m = data?.mcq;
-    if (!m) return;
-    setEditId(m.id);
-    setEditSubjId(m.subject_id);
-    setEditQ(m.question || "");
-    setEditA(m.option_a || "");
-    setEditB(m.option_b || "");
-    setEditC(m.option_c || "");
-    setEditD(m.option_d || "");
-    setEditKey(m.correct_option || "A");
-    setEditWhy(m.explanation_why_md || "");
-    setEditExtra(m.explanation_extra_md || "");
-    setEditStatus(m.status || "verified");
+  function openEditMcq(mcqId: number) {
+    setEditId(mcqId);
     setEditorOpen(true);
   }
 
   function openNewMcq() {
     setEditId(null);
-    setEditSubjId(currentExam?.subjects[0]?.id ?? 1);
-    setEditQ("");
-    setEditA("");
-    setEditB("");
-    setEditC("");
-    setEditD("");
-    setEditKey("A");
-    setEditWhy("");
-    setEditExtra("");
-    setEditStatus("verified");
-    setEditError(null);
     setEditorOpen(true);
-  }
-
-  async function handleSaveMcq(e: React.FormEvent) {
-    e.preventDefault();
-    setEditSaving(true);
-    setEditError(null);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.rpc("staff_upsert_mcq", {
-        p_payload: {
-          id: editId,
-          exam_id: examId,
-          subject_id: editSubjId,
-          question: editQ,
-          option_a: editA,
-          option_b: editB,
-          option_c: editC,
-          option_d: editD,
-          option_e: "",
-          correct_option: editKey,
-          explanation_why_md: editWhy,
-          explanation_extra_md: editExtra,
-          status: editStatus,
-        },
-      });
-      if (error) throw new Error(error.message);
-      setEditorOpen(false);
-      setBanner(editId ? `Updated MCQ #${editId}.` : "Created new MCQ.");
-      await loadMcqs({
-        ex: examId,
-        subj: subjectId,
-        st: status,
-        mw: missingWhy,
-        q: query.trim(),
-        p: page,
-      });
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Could not save MCQ.");
-    } finally {
-      setEditSaving(false);
-    }
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -388,7 +290,7 @@ export function AdminMcqBankWorkspace({
                 <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-2">
                   <button
                     type="button"
-                    onClick={() => void openEditMcq(m.mcq_id)}
+                    onClick={() => openEditMcq(m.mcq_id)}
                     className="text-caption font-semibold text-lapis hover:underline cursor-pointer"
                   >
                     Edit
@@ -456,109 +358,25 @@ export function AdminMcqBankWorkspace({
       )}
 
       {/* Create / Edit MCQ Modal */}
-      <ConfirmDialog
+      <McqEditorModal
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
-        title={editId ? `Edit MCQ #${editId}` : "Add New MCQ"}
-        description="For changing an existing answer key with retroactive re-grading, use Fix Key."
-      >
-        <form onSubmit={handleSaveMcq} className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-caption text-ink-soft mb-1">Subject</label>
-              <select
-                value={editSubjId}
-                onChange={(e) => setEditSubjId(Number(e.target.value))}
-                className="w-full h-9 px-2 rounded-sm border border-rule bg-paper text-caption"
-              >
-                {(currentExam?.subjects ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-caption text-ink-soft mb-1">Status</label>
-              <select
-                value={editStatus}
-                onChange={(e) =>
-                  setEditStatus(e.target.value as typeof editStatus)
-                }
-                className="w-full h-9 px-2 rounded-sm border border-rule bg-paper text-caption font-mono"
-              >
-                <option value="verified">verified</option>
-                <option value="needs_review">needs_review</option>
-                <option value="archived">archived</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-caption text-ink-soft mb-1">Question Stem</label>
-            <textarea
-              required
-              rows={2}
-              value={editQ}
-              onChange={(e) => setEditQ(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-sm border border-rule bg-paper text-caption font-read"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-2">
-            <input required value={editA} onChange={(e) => setEditA(e.target.value)} placeholder="Option A" className="h-9 px-2.5 rounded-sm border border-rule bg-paper text-caption" />
-            <input required value={editB} onChange={(e) => setEditB(e.target.value)} placeholder="Option B" className="h-9 px-2.5 rounded-sm border border-rule bg-paper text-caption" />
-            <input required value={editC} onChange={(e) => setEditC(e.target.value)} placeholder="Option C" className="h-9 px-2.5 rounded-sm border border-rule bg-paper text-caption" />
-            <input required value={editD} onChange={(e) => setEditD(e.target.value)} placeholder="Option D" className="h-9 px-2.5 rounded-sm border border-rule bg-paper text-caption" />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label className="text-caption text-ink-soft">Correct Option:</label>
-            <select
-              value={editKey}
-              onChange={(e) => setEditKey(e.target.value)}
-              className="h-9 px-2.5 rounded-sm border border-rule bg-paper font-mono text-caption"
-            >
-              {["A", "B", "C", "D"].map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-caption text-ink-soft mb-1">Why Explanation</label>
-            <textarea
-              rows={2}
-              value={editWhy}
-              onChange={(e) => setEditWhy(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-sm border border-rule bg-paper text-caption font-read"
-            />
-          </div>
-
-          <div>
-            <label className="block text-caption text-ink-soft mb-1">Extra Info</label>
-            <textarea
-              rows={2}
-              value={editExtra}
-              onChange={(e) => setEditExtra(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-sm border border-rule bg-paper text-caption font-read"
-            />
-          </div>
-
-          {editError && <p className="text-caption text-sindoor">{editError}</p>}
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-rule">
-            <Button variant="outline" size="sm" onClick={() => setEditorOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="lapis" size="sm" disabled={editSaving}>
-              {editSaving ? "Saving..." : "Save MCQ"}
-            </Button>
-          </div>
-        </form>
-      </ConfirmDialog>
+        examId={examId}
+        subjects={currentExam?.subjects ?? []}
+        mcqId={editId}
+        defaultSubjectId={subjectId}
+        onSaved={(msg) => {
+          setBanner(msg);
+          void loadMcqs({
+            ex: examId,
+            subj: subjectId,
+            st: status,
+            mw: missingWhy,
+            q: query.trim(),
+            p: page,
+          });
+        }}
+      />
 
       {/* Retroactive Key Fix Modal */}
       <FixMcqKeyModal

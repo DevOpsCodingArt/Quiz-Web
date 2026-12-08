@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { requireAdminAccess } from "@/lib/data/admin";
+import { getStaffCatalog, requireAdminAccess } from "@/lib/data/admin";
 import type { PlatformOverviewPayload } from "@/lib/types/admin";
 import { AdminOverviewWorkspace } from "@/components/admin/AdminOverviewWorkspace";
 
@@ -21,9 +21,13 @@ async function AdminOverviewContent() {
   await requireAdminAccess({ requireSuperadmin: true, nextPath: "/admin" });
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = supabase
-    ? await supabase.rpc("admin_get_platform_overview")
-    : { data: null, error: null };
+  const [overviewRes, catalog] = await Promise.all([
+    supabase
+      ? supabase.rpc("admin_get_platform_overview")
+      : Promise.resolve({ data: null, error: null }),
+    getStaffCatalog(),
+  ]);
+  const { data, error } = overviewRes;
 
   if (error || !data) {
     return (
@@ -34,7 +38,10 @@ async function AdminOverviewContent() {
   }
 
   return (
-    <AdminOverviewWorkspace overview={data as PlatformOverviewPayload} />
+    <AdminOverviewWorkspace
+      overview={data as PlatformOverviewPayload}
+      exams={catalog.exams}
+    />
   );
 }
 

@@ -107,6 +107,22 @@ export function JobHubWorkspace({
             >
               {job.agency_short}
             </span>
+            <span className="px-2 py-0.5 rounded-xs border border-rule bg-sunk text-caption font-mono uppercase text-ink-soft">
+              {job.employment_type === "contract"
+                ? `Contract${job.contract_duration ? ` · ${job.contract_duration}` : ""}`
+                : "Permanent"}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-xs border text-caption font-mono uppercase font-semibold ${
+                (job.access_price_pkr ?? 0) === 0
+                  ? "border-sabz-border bg-sabz-tint text-sabz"
+                  : "border-lapis-border bg-lapis-tint text-lapis"
+              }`}
+            >
+              {(job.access_price_pkr ?? 0) === 0
+                ? "Free Open"
+                : `PKR ${job.access_price_pkr}`}
+            </span>
             {job.bps_scale && (
               <span className="text-caption font-mono uppercase text-ink-muted">
                 {job.bps_scale}
@@ -155,19 +171,31 @@ export function JobHubWorkspace({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setEditTestDate(enrollment.test_date ?? "");
-              setEditTarget(enrollment.target_score);
-              setEditDailyGoal(enrollment.daily_goal_mcqs);
-              setSaveError(null);
-              setEditOpen(true);
-            }}
-            className="text-caption font-ui font-medium text-lapis underline decoration-dotted underline-offset-4 hover:decoration-solid cursor-pointer"
-          >
-            Edit test date, target &amp; daily goal
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setEditTestDate(enrollment.test_date ?? "");
+                setEditTarget(enrollment.target_score);
+                setEditDailyGoal(enrollment.daily_goal_mcqs);
+                setSaveError(null);
+                setEditOpen(true);
+              }}
+              className="text-caption font-ui font-medium text-lapis underline decoration-dotted underline-offset-4 hover:decoration-solid cursor-pointer"
+            >
+              Edit test date, target &amp; daily goal
+            </button>
+            {job.apply_url && (
+              <a
+                href={job.apply_url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-caption font-mono font-semibold text-lapis hover:underline"
+              >
+                Official Apply Portal ↗
+              </a>
+            )}
+          </div>
         </div>
 
         <div className="self-center md:self-auto shrink-0 pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-dashed border-rule-strong md:pl-6 w-full md:w-auto flex justify-center">

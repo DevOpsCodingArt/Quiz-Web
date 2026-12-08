@@ -1,13 +1,24 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import type { PlatformOverviewPayload } from "@/lib/types/admin";
+import { useRouter } from "next/navigation";
+import type { PlatformOverviewPayload, StaffExamRow } from "@/lib/types/admin";
+import { Button } from "@/components/ui/Button";
+import { CreateUserModal } from "@/components/admin/CreateUserModal";
 
 interface AdminOverviewWorkspaceProps {
   overview: PlatformOverviewPayload;
+  exams: StaffExamRow[];
 }
 
 export function AdminOverviewWorkspace({
   overview,
+  exams,
 }: AdminOverviewWorkspaceProps) {
+  const router = useRouter();
+  const [createUserOpen, setCreateUserOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const { kpis, jobs } = overview;
 
   const tiles = [
@@ -36,9 +47,9 @@ export function AdminOverviewWorkspace({
       tone: "text-ink",
     },
     {
-      label: "Paid Passes",
-      value: `${kpis.active_paid_users}`,
-      sub: `PKR ${Number(kpis.revenue_total_pkr).toLocaleString()} total`,
+      label: "Paid / Free Grants",
+      value: `${kpis.active_paid_users} / ${kpis.active_free_grants ?? 0}`,
+      sub: `PKR ${Number(kpis.revenue_total_pkr).toLocaleString()} paid revenue`,
       tone: "text-ink",
     },
     {
@@ -52,31 +63,47 @@ export function AdminOverviewWorkspace({
 
   return (
     <div className="space-y-6 text-admin">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      {/* Priority Top Bar: User Provisioning & Access Control Above Jobs */}
+      <section className="sheet-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 border-l-3 border-l-lapis">
+        <div className="space-y-0.5">
           <h1 className="font-display text-display-m text-ink">
-            Platform Overview
+            Users, Access &amp; Platform Overview
           </h1>
           <p className="text-caption font-mono text-ink-muted">
-            Live Control Room Telemetry · Audited Session
+            Provision accounts, grant Free Full Access or Paid Passes, then
+            manage Job Studios &amp; MCQs below
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-caption font-ui">
+        <div className="flex flex-wrap items-center gap-2 text-caption font-ui">
+          <Button
+            type="button"
+            variant="lapis"
+            size="sm"
+            onClick={() => setCreateUserOpen(true)}
+          >
+            + Create User &amp; Access
+          </Button>
           <Link
             href="/admin/users"
-            className="px-3 py-1.5 rounded-sm border border-rule bg-sheet hover:bg-paper-hover font-semibold text-ink"
+            className="px-3 py-2 rounded-sm border border-rule bg-paper hover:bg-paper-hover font-semibold text-ink"
           >
-            Users Directory →
+            Users &amp; Free Access →
           </Link>
           <Link
             href="/admin/mcqs/reports"
-            className="px-3 py-1.5 rounded-sm border border-rule bg-sheet hover:bg-paper-hover font-semibold text-lapis"
+            className="px-3 py-2 rounded-sm border border-rule bg-paper hover:bg-paper-hover font-semibold text-lapis"
           >
             Reports Queue ({kpis.open_mcq_reports})
           </Link>
         </div>
-      </div>
+      </section>
+
+      {notice && (
+        <p role="status" className="text-caption font-semibold text-sabz">
+          {notice}
+        </p>
+      )}
 
       {/* KPI Grid */}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
@@ -108,15 +135,15 @@ export function AdminOverviewWorkspace({
 
       {/* Per-Job Health Ledger */}
       <section className="sheet-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-rule bg-sunk flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-rule bg-sunk flex items-center justify-between gap-2">
           <h2 className="text-ui font-ui font-semibold text-ink">
-            Per-Job Health Ledger ({jobs.length})
+            Per-Job Health &amp; Catalog ({jobs.length})
           </h2>
           <Link
             href="/admin/jobs"
             className="text-caption font-ui font-semibold text-lapis hover:underline"
           >
-            Manage Jobs CMS →
+            Manage Jobs Studio →
           </Link>
         </div>
 
@@ -125,14 +152,14 @@ export function AdminOverviewWorkspace({
             <thead>
               <tr className="border-b border-rule text-caption font-mono uppercase text-ink-muted">
                 <th className="py-2.5 px-4">Job Track</th>
+                <th className="py-2.5 px-3">Price</th>
                 <th className="py-2.5 px-3">Status</th>
                 <th className="py-2.5 px-3 text-right">MCQs</th>
                 <th className="py-2.5 px-3 text-right">Enrolled</th>
                 <th className="py-2.5 px-3 text-right">7d Active</th>
                 <th className="py-2.5 px-3 text-right">Avg Ready</th>
-                <th className="py-2.5 px-3 text-right">Mocks</th>
                 <th className="py-2.5 px-3 text-right">Reports</th>
-                <th className="py-2.5 px-4 text-right">Inspect</th>
+                <th className="py-2.5 px-4 text-right">Studio</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule font-ui">
@@ -144,8 +171,15 @@ export function AdminOverviewWorkspace({
                   <td className="py-2.5 px-4 font-semibold text-ink">
                     {j.title}
                     <span className="block text-caption font-mono font-normal text-ink-muted">
-                      {j.slug}
+                      /{j.slug} · {j.employment_type === "contract" ? "Contract" : "Permanent"}
                     </span>
+                  </td>
+                  <td className="py-2.5 px-3 font-mono text-caption whitespace-nowrap">
+                    {(j.access_price_pkr ?? 0) === 0 ? (
+                      <span className="text-sabz font-semibold">Free</span>
+                    ) : (
+                      `PKR ${j.access_price_pkr}`
+                    )}
                   </td>
                   <td className="py-2.5 px-3">
                     <span
@@ -170,9 +204,6 @@ export function AdminOverviewWorkspace({
                   <td className="py-2.5 px-3 text-right font-mono mono-condensed">
                     {Number(j.avg_readiness).toFixed(1)}%
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono mono-condensed">
-                    {j.mocks_taken}
-                  </td>
                   <td
                     className={`py-2.5 px-3 text-right font-mono mono-condensed font-semibold ${
                       j.open_reports > 0 ? "text-sindoor" : "text-ink-muted"
@@ -185,7 +216,7 @@ export function AdminOverviewWorkspace({
                       href={`/admin/jobs/${j.slug}`}
                       className="text-caption font-semibold text-lapis hover:underline"
                     >
-                      Cohort &amp; Config →
+                      Open Studio →
                     </Link>
                   </td>
                 </tr>
@@ -194,6 +225,18 @@ export function AdminOverviewWorkspace({
           </table>
         </div>
       </section>
+
+      <CreateUserModal
+        open={createUserOpen}
+        onClose={() => setCreateUserOpen(false)}
+        exams={exams}
+        onCreated={(info) => {
+          setNotice(
+            `Created account @${info.username} (${info.email}).`
+          );
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { requireAdminAccess } from "@/lib/data/admin";
+import { getStaffCatalog, requireAdminAccess } from "@/lib/data/admin";
 import type {
   AdminUser360Payload,
   AdminUserJobProgressPayload,
@@ -22,9 +22,10 @@ async function AdminUser360Content({ params }: AdminUser360PageProps) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) notFound();
 
-  const { data: u360Raw, error } = await supabase.rpc("admin_get_user_360", {
-    p_user_id: id,
-  });
+  const [{ data: u360Raw, error }, catalog] = await Promise.all([
+    supabase.rpc("admin_get_user_360", { p_user_id: id }),
+    getStaffCatalog(),
+  ]);
   if (error || !u360Raw) notFound();
 
   const user360 = u360Raw as AdminUser360Payload;
@@ -49,6 +50,7 @@ async function AdminUser360Content({ params }: AdminUser360PageProps) {
       user360={user360}
       initialJobProgress={initialJobProgress}
       todayIso={todayIso}
+      exams={catalog.exams}
     />
   );
 }

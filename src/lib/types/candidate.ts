@@ -6,6 +6,10 @@ export interface MyJobSummary {
   title: string;
   short_title: string;
   bps_scale: string;
+  employment_type?: "permanent" | "contract";
+  contract_duration?: string;
+  apply_url?: string;
+  access_price_pkr?: number;
   agency_short: string;
   theme_accent: ThemeAccent;
   roll_number: string;
@@ -37,6 +41,10 @@ export interface CatalogJobOption {
   mock_duration_minutes: number;
   negative_marking_penalty: number;
   official_test_date: string | null;
+  employment_type?: "permanent" | "contract";
+  contract_duration?: string;
+  apply_url?: string;
+  access_price_pkr?: number;
   agency_short: string;
   agency_name: string;
   theme_accent: ThemeAccent;
@@ -77,6 +85,10 @@ export interface JobProgressPayload {
     title: string;
     short_title: string;
     bps_scale: string;
+    employment_type?: "permanent" | "contract";
+    contract_duration?: string;
+    apply_url?: string;
+    access_price_pkr?: number;
     agency_short: string;
     theme_accent: ThemeAccent;
     roll_number: string;

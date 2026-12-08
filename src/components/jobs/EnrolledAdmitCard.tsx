@@ -41,11 +41,16 @@ export function EnrolledAdmitCard({
       <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-mono font-semibold uppercase ${ACCENT_BADGE[job.theme_accent]}`}
               >
                 {job.agency_short}
+              </span>
+              <span className="px-2 py-0.5 rounded-xs border border-rule bg-sunk text-caption font-mono uppercase text-ink-soft">
+                {job.employment_type === "contract"
+                  ? `Contract${job.contract_duration ? ` · ${job.contract_duration}` : ""}`
+                  : "Permanent"}
               </span>
               {job.bps_scale && (
                 <span className="text-caption font-mono uppercase text-ink-muted">
@@ -54,8 +59,18 @@ export function EnrolledAdmitCard({
               )}
             </div>
 
-            <span className="text-caption font-mono uppercase text-ink-muted">
-              {job.has_paid_pass ? "Job Pass" : "Free Plan"}
+            <span
+              className={`text-caption font-mono uppercase ${
+                (job.access_price_pkr ?? 0) === 0 || job.has_paid_pass
+                  ? "text-sabz font-semibold"
+                  : "text-ink-muted"
+              }`}
+            >
+              {(job.access_price_pkr ?? 0) === 0
+                ? "Free Open"
+                : job.has_paid_pass
+                  ? "Full Pass"
+                  : "Free Plan"}
             </span>
           </div>
 
