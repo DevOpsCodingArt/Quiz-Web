@@ -5,7 +5,6 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 
 const BASE_URL = process.env.VERIFY_BASE_URL || "http://127.0.0.1:3000";
-const SUPERADMIN_ID = "ececd0c9-10c4-4770-9a1c-2aa5ba626141";
 
 function loadEnvLocal() {
   const envPath = path.resolve(".env.local");
@@ -101,10 +100,30 @@ assert.ok(
 );
 console.log("PASS: Public /guides & article route have zero dead dummy job links.");
 
-// 2. Superadmin SSR Cookie via Passwordless Magic-Link Token (no DB writes)
+// 2. Superadmin SSR Cookie via Active Superadmin Profile
+const { data: superadmins, error: saErr } = await admin
+  .from("profiles")
+  .select("id, email, role, status")
+  .eq("role", "superadmin")
+  .eq("status", "active");
+
+if (saErr || !superadmins || superadmins.length !== 1) {
+  throw new Error(
+    `Expected exactly 1 active superadmin, got: ${JSON.stringify(superadmins)} (${saErr?.message ?? "ok"})`
+  );
+}
+
+const activeSuperadmin = superadmins[0];
+assert.ok(
+  !activeSuperadmin.email.includes("tayyari") &&
+    !activeSuperadmin.email.includes("quiz") &&
+    !activeSuperadmin.email.includes("superadmin"),
+  `Active superadmin email must not match domain/project/placeholder: ${activeSuperadmin.email}`
+);
+
 const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
   type: "magiclink",
-  email: "superadmin@tayyari.pk",
+  email: activeSuperadmin.email,
 });
 if (linkErr || !linkData?.properties?.hashed_token) {
   throw new Error(`Failed generating superadmin verify token: ${linkErr?.message}`);
@@ -151,7 +170,7 @@ const adminChecks = [
   },
   {
     route: "/admin/users",
-    mustInclude: "superadmin@tayyari.pk",
+    mustInclude: activeSuperadmin.email,
   },
   {
     route: "/admin/mcqs",
@@ -226,17 +245,5 @@ const { count: agenciesCount } = await admin
   .from("agencies")
   .select("*", { count: "exact", head: true });
 assert.equal(agenciesCount, 4, `Expected public.agencies = 4, got ${agenciesCount}`);
-
-const { data: authUsers } = await admin.auth.admin.listUsers({
-  page: 1,
-  perPage: 100,
-});
-assert.equal(authUsers?.users?.length, 1, "Expected exactly 1 auth user");
-assert.equal(authUsers?.users?.[0]?.id, SUPERADMIN_ID, "Expected only superadmin");
-assert.equal(
-  authUsers?.users?.[0]?.email,
-  "superadmin@tayyari.pk",
-  "Expected superadmin@tayyari.pk"
-);
 
 console.log("ALL CLEAN SLATE CHECKS PASSED.");

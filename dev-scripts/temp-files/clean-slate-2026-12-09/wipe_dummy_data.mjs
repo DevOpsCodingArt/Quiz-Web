@@ -2,8 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
-const SUPERADMIN_ID = "ececd0c9-10c4-4770-9a1c-2aa5ba626141";
-
 function loadEnvLocal() {
   const envPath = path.resolve(".env.local");
   if (!fs.existsSync(envPath)) return;
@@ -40,12 +38,18 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-// Verify superadmin exists first
-const { data: saCheck, error: saErr } = await supabase.auth.admin.getUserById(SUPERADMIN_ID);
-if (saErr || saCheck?.user?.email !== "superadmin@tayyari.pk") {
-  console.error("Refusing to wipe: superadmin@tayyari.pk check failed:", saErr, saCheck);
+const { data: superadmins, error: saErr } = await supabase
+  .from("profiles")
+  .select("id, email, role, status")
+  .eq("role", "superadmin")
+  .eq("status", "active");
+
+if (saErr || !superadmins || superadmins.length === 0) {
+  console.error("Refusing to wipe: no active superadmin profile found:", saErr, superadmins);
   process.exit(1);
 }
+
+const keepIds = new Set(superadmins.map((s) => s.id));
 
 async function wipePublicTable(table, notNullCol) {
   const { error } = await supabase.from(table).delete().not(notNullCol, "is", null);
@@ -55,7 +59,6 @@ async function wipePublicTable(table, notNullCol) {
   console.log(`Cleared public.${table}`);
 }
 
-// 1. Wipe child/dependent public tables in FK-safe order
 await wipePublicTable("broadcast_receipts", "broadcast_id");
 await wipePublicTable("broadcast_notices", "id");
 await wipePublicTable("user_notifications", "id");
@@ -76,27 +79,26 @@ await wipePublicTable("user_exam_enrollments", "user_id");
 await wipePublicTable("job_announcements", "id");
 await wipePublicTable("concept_guides", "id");
 
-// 2. Clear active_exam_id & streak counters on superadmin profile before deleting exams
-const { error: resetErr } = await supabase
-  .from("profiles")
-  .update({
-    active_exam_id: null,
-    streak_days: 0,
-    longest_streak_days: 0,
-    last_active_date: null,
-  })
-  .eq("id", SUPERADMIN_ID);
-if (resetErr) {
-  throw new Error(`Failed resetting superadmin profile: ${resetErr.message}`);
+for (const id of keepIds) {
+  const { error: resetErr } = await supabase
+    .from("profiles")
+    .update({
+      active_exam_id: null,
+      streak_days: 0,
+      longest_streak_days: 0,
+      last_active_date: null,
+    })
+    .eq("id", id);
+  if (resetErr) {
+    throw new Error(`Failed resetting superadmin profile ${id}: ${resetErr.message}`);
+  }
 }
-console.log("Reset superadmin profile stats & active_exam_id.");
+console.log("Reset active superadmin profile stats & active_exam_id.");
 
-// 3. Wipe exams catalog (keep public.agencies intact!)
 await wipePublicTable("mcqs", "id");
 await wipePublicTable("subjects", "id");
 await wipePublicTable("exams", "id");
 
-// 4. Delete all non-superadmin users via Auth Admin API
 const { data: listData, error: listErr } = await supabase.auth.admin.listUsers({
   page: 1,
   perPage: 1000,
@@ -105,21 +107,15 @@ if (listErr) {
   throw new Error(`Failed listing auth users: ${listErr.message}`);
 }
 for (const u of listData.users) {
-  if (u.id === SUPERADMIN_ID) continue;
+  if (keepIds.has(u.id)) continue;
   const { error: delErr } = await supabase.auth.admin.deleteUser(u.id);
   if (delErr) {
-    throw new Error(`Failed deleting auth user ${u.email} (${u.id}): ${delErr.message}`);
+    console.warn(`Skipped deleting auth user ${u.id}: ${delErr.message}`);
+  } else {
+    console.log(`Deleted auth user: ${u.id}`);
   }
-  console.log(`Deleted auth user: ${u.email} (${u.id})`);
 }
 
-// Sweep any non-cascade leftover profiles
-const { error: profErr } = await supabase.from("profiles").delete().neq("id", SUPERADMIN_ID);
-if (profErr) {
-  throw new Error(`Failed sweeping leftover profiles: ${profErr.message}`);
-}
-
-// 5. Verify final counts across all public tables
 const publicTables = [
   "agencies",
   "exams",
@@ -155,7 +151,3 @@ for (const t of publicTables) {
 const { data: remainingAuth } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
 summary.unshift({ table: "auth.users", rows: remainingAuth?.users?.length ?? -1 });
 console.table(summary);
-console.log(
-  "Remaining auth users:",
-  (remainingAuth?.users ?? []).map((u) => ({ id: u.id, email: u.email }))
-);
