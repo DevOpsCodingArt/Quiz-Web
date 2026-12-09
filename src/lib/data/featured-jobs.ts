@@ -41,6 +41,25 @@ export interface SampleMcq {
   sourceLabel: string;
 }
 
+export const HERO_SAMPLE_MCQ: SampleMcq = {
+  id: 101,
+  jobLabel: "PPSC One-Paper · Sample MCQ",
+  subjectName: "Pakistan Studies",
+  question:
+    "Who administered the oath of office to Quaid-e-Azam Muhammad Ali Jinnah as the first Governor-General of Pakistan on 15 August 1947?",
+  options: [
+    { label: "A", key: "A", text: "Lord Louis Mountbatten" },
+    { label: "B", key: "B", text: "Justice Mian Abdul Rashid" },
+    { label: "C", key: "C", text: "Liaquat Ali Khan" },
+    { label: "D", key: "D", text: "Sir Francis Mudie" },
+  ],
+  correctKey: "B",
+  why: "Justice Sir Mian Abdul Rashid, then Chief Justice of the Lahore High Court (and later Pakistan's first Chief Justice of the Federal Court), administered the oath to Quaid-e-Azam in Karachi on 15 August 1947.",
+  extraInfo:
+    "Frequently confused with Lord Mountbatten, who attended the power transfer ceremony on 14 August 1947 but did not administer the Governor-General oath. Liaquat Ali Khan took oath as the first Prime Minister the same day.",
+  sourceLabel: "PPSC One-Paper Past Papers",
+};
+
 function normalizeAccent(slug: string | null | undefined): AgencyAccent {
   if (slug === "psca" || slug === "fpsc" || slug === "nts") return slug;
   return "ppsc";

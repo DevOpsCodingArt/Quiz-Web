@@ -54,7 +54,7 @@ async function getPage(routePath, cookieHeader = "") {
   return { status: res.status, html, location: res.headers.get("location") };
 }
 
-// 1. Public Empty-State SSR Verification
+// 1. Public Empty-State & Hero Sample MCQ SSR Verification
 const home = await getPage("/");
 assert.equal(home.status, 200, "GET / must return 200");
 assert.ok(
@@ -62,18 +62,14 @@ assert.ok(
   "GET / must render empty-state copy for jobs rail"
 );
 assert.ok(
-  home.html.includes("Live Exam Sheet Preview"),
-  "GET / must render Live Exam Sheet Preview when no sample MCQ exists"
-);
-assert.ok(
-  !home.html.includes("Lord Louis Mountbatten"),
-  "GET / must not contain FALLBACK_SAMPLE_MCQ"
+  home.html.includes("Lord Louis Mountbatten"),
+  "GET / must render interactive sample MCQ sheet on hero"
 );
 assert.ok(
   !home.html.includes("ppsc-intelligence-officer-bs16"),
   "GET / must not contain FALLBACK_JOBS slug"
 );
-console.log("PASS: Public / renders clean empty state without fallback dummy data.");
+console.log("PASS: Public / renders clean empty jobs rail + interactive sample MCQ.");
 
 const jobsPage = await getPage("/jobs");
 assert.equal(jobsPage.status, 200, "GET /jobs must return 200");
@@ -87,7 +83,7 @@ const guidesPage = await getPage("/guides");
 assert.equal(guidesPage.status, 200, "GET /guides must return 200");
 assert.ok(
   !guidesPage.html.includes("ppsc-intelligence-officer-bs16") &&
-    !guidesPage.html.includes("psca-pco-2026"),
+  !guidesPage.html.includes("psca-pco-2026"),
   "GET /guides must not reference deleted dummy job slugs"
 );
 
@@ -95,12 +91,11 @@ const guideArticle = await getPage("/guides/ppsc-negative-marking-strategy");
 assert.equal(guideArticle.status, 200, "GET guide article must return 200");
 assert.ok(
   guideArticle.html.includes('href="/jobs"') &&
-    !guideArticle.html.includes("ppsc-intelligence-officer-bs16"),
+  !guideArticle.html.includes("ppsc-intelligence-officer-bs16"),
   "Guide article CTA must link cleanly to /jobs"
 );
 console.log("PASS: Public /guides & article route have zero dead dummy job links.");
 
-// 2. Superadmin SSR Cookie via Active Superadmin Profile
 const { data: superadmins, error: saErr } = await admin
   .from("profiles")
   .select("id, email, role, status")
@@ -116,10 +111,13 @@ if (saErr || !superadmins || superadmins.length !== 1) {
 const activeSuperadmin = superadmins[0];
 assert.ok(
   !activeSuperadmin.email.includes("tayyari") &&
-    !activeSuperadmin.email.includes("quiz") &&
-    !activeSuperadmin.email.includes("superadmin"),
+  !activeSuperadmin.email.includes("quiz") &&
+  !activeSuperadmin.email.includes("superadmin"),
   `Active superadmin email must not match domain/project/placeholder: ${activeSuperadmin.email}`
 );
+
+// 2. Superadmin SSR Cookie via Active Superadmin Profile (skip with --public-only)
+if (!process.argv.includes("--public-only")) {
 
 const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
   type: "magiclink",
@@ -199,7 +197,7 @@ for (const check of adminChecks) {
   );
   assert.ok(
     !res.html.includes("Application error") &&
-      !res.html.includes("NEXT_HTTP_ERROR_FALLBACK"),
+    !res.html.includes("NEXT_HTTP_ERROR_FALLBACK"),
     `${check.route} rendered Next.js error boundary`
   );
   assert.ok(
@@ -207,6 +205,7 @@ for (const check of adminChecks) {
     `${check.route} missing expected content: ${check.mustInclude}`
   );
   console.log(`PASS: Authenticated SSR ${check.route} -> 200`);
+}
 }
 
 // 3. Verify DB Clean State Counts
