@@ -47,6 +47,11 @@ export function AdminPsychometricsWorkspace({
   const [fixTarget, setFixTarget] = useState<PsychometricRow | null>(null);
 
   const loadData = useCallback(async (ex: number, suspect: boolean) => {
+    if (ex <= 0) {
+      setTotal(0);
+      setItems([]);
+      return;
+    }
     setLoading(true);
     try {
       const supabase = createSupabaseBrowserClient();
@@ -94,6 +99,7 @@ export function AdminPsychometricsWorkspace({
         <select
           aria-label="Job"
           value={examId}
+          disabled={exams.length === 0}
           onChange={(e) => {
             const next = Number(e.target.value);
             setExamId(next);
@@ -101,11 +107,15 @@ export function AdminPsychometricsWorkspace({
           }}
           className="h-9 px-2.5 rounded-sm border border-rule bg-paper text-caption"
         >
-          {exams.map((ex) => (
-            <option key={ex.id} value={ex.id}>
-              {ex.short_title}
-            </option>
-          ))}
+          {exams.length === 0 ? (
+            <option value={0}>No job tracks yet</option>
+          ) : (
+            exams.map((ex) => (
+              <option key={ex.id} value={ex.id}>
+                {ex.short_title}
+              </option>
+            ))
+          )}
         </select>
 
         <label className="inline-flex items-center gap-1.5 text-caption text-ink-soft cursor-pointer">

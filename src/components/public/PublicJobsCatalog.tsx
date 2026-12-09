@@ -32,6 +32,15 @@ export function PublicJobsCatalog({ jobs }: PublicJobsCatalogProps) {
     });
   }, [jobs, agency, query]);
 
+  if (jobs.length === 0) {
+    return (
+      <JaaliEmptyState
+        title="No Open Job Tracks Published Yet"
+        description="Published competitive job tracks and sample papers will appear here as soon as they go live."
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Filter Strip */}

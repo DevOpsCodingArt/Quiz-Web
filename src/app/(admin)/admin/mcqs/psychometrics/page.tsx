@@ -12,17 +12,18 @@ async function AdminPsychometricsContent() {
     nextPath: "/admin/mcqs/psychometrics",
   });
   const catalog = await getStaffCatalog();
-  const initialExamId = catalog.exams[0]?.id ?? 1;
+  const initialExamId = catalog.exams[0]?.id ?? 0;
 
   const supabase = await createSupabaseServerClient();
-  const { data } = supabase
-    ? await supabase.rpc("admin_list_item_psychometrics", {
-        p_exam_id: initialExamId,
-        p_suspect_only: false,
-        p_limit: 50,
-        p_offset: 0,
-      })
-    : { data: null };
+  const { data } =
+    supabase && initialExamId > 0
+      ? await supabase.rpc("admin_list_item_psychometrics", {
+          p_exam_id: initialExamId,
+          p_suspect_only: false,
+          p_limit: 50,
+          p_offset: 0,
+        })
+      : { data: null };
 
   const payload = (data ?? {}) as {
     total?: number;

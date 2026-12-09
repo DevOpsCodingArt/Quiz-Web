@@ -20,20 +20,21 @@ async function AdminMcqsContent({ searchParams }: AdminMcqsPageProps) {
   const initialExamId =
     !Number.isNaN(parsedExam) && catalog.exams.some((e) => e.id === parsedExam)
       ? parsedExam
-      : (catalog.exams[0]?.id ?? 1);
+      : (catalog.exams[0]?.id ?? 0);
 
   const supabase = await createSupabaseServerClient();
-  const { data } = supabase
-    ? await supabase.rpc("staff_list_mcqs", {
-        p_exam_id: initialExamId,
-        p_subject_id: null,
-        p_status: null,
-        p_missing_why: false,
-        p_query: "",
-        p_limit: 30,
-        p_offset: 0,
-      })
-    : { data: null };
+  const { data } =
+    supabase && initialExamId > 0
+      ? await supabase.rpc("staff_list_mcqs", {
+          p_exam_id: initialExamId,
+          p_subject_id: null,
+          p_status: null,
+          p_missing_why: false,
+          p_query: "",
+          p_limit: 30,
+          p_offset: 0,
+        })
+      : { data: null };
 
   const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
 

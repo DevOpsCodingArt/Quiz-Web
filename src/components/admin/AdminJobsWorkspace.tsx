@@ -180,7 +180,17 @@ export function AdminJobsWorkspace({
             </tr>
           </thead>
           <tbody className="divide-y divide-rule font-ui">
-            {exams.map((ex) => (
+            {exams.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="py-10 px-4 text-center text-caption text-ink-muted"
+                >
+                  No job tracks created yet. Click &ldquo;+ Add Job Track&rdquo; above to create your first job.
+                </td>
+              </tr>
+            ) : (
+              exams.map((ex) => (
               <tr key={ex.id} className="hover:bg-paper-hover">
                 <td className="py-2.5 px-4">
                   <span className="font-semibold text-ink">{ex.title}</span>
@@ -237,7 +247,8 @@ export function AdminJobsWorkspace({
                   </Link>
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>

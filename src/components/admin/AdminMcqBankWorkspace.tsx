@@ -7,6 +7,7 @@ import { AdminMcqSubnav } from "@/components/admin/AdminMcqSubnav";
 import { FixMcqKeyModal } from "@/components/admin/FixMcqKeyModal";
 import { McqEditorModal, type StaffMcqRow } from "@/components/admin/McqEditorModal";
 import { Button } from "@/components/ui/Button";
+import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
 
 export type { StaffMcqRow };
 
@@ -55,6 +56,11 @@ export function AdminMcqBankWorkspace({
       q: string;
       p: number;
     }) => {
+      if (opts.ex <= 0) {
+        setTotal(0);
+        setItems([]);
+        return;
+      }
       setLoading(true);
       try {
         const supabase = createSupabaseBrowserClient();
@@ -100,7 +106,12 @@ export function AdminMcqBankWorkspace({
             {loading ? "Loading..." : `${total} MCQs in selected job`}
           </p>
         </div>
-        <Button variant="lapis" size="sm" onClick={openNewMcq}>
+        <Button
+          variant="lapis"
+          size="sm"
+          disabled={exams.length === 0}
+          onClick={openNewMcq}
+        >
           + Add MCQ
         </Button>
       </div>
@@ -120,8 +131,20 @@ export function AdminMcqBankWorkspace({
         </div>
       )}
 
-      {/* Filters */}
-      <section className="sheet-card p-3.5 flex flex-wrap items-center gap-2.5">
+      {exams.length === 0 ? (
+        <JaaliEmptyState
+          title="No Job Tracks Created Yet"
+          description="Create your first job track and syllabus subjects in Admin Jobs Studio before adding MCQs."
+          action={
+            <Button href="/admin/jobs" variant="lapis" size="sm">
+              Open Jobs Studio →
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {/* Filters */}
+          <section className="sheet-card p-3.5 flex flex-wrap items-center gap-2.5">
         <select
           aria-label="Job"
           value={examId}
@@ -263,7 +286,17 @@ export function AdminMcqBankWorkspace({
             </tr>
           </thead>
           <tbody className="divide-y divide-rule">
-            {items.map((m) => (
+            {items.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="py-8 px-4 text-center text-caption text-ink-muted"
+                >
+                  No MCQs found for the current filters.
+                </td>
+              </tr>
+            ) : (
+              items.map((m) => (
               <tr key={m.mcq_id} className="hover:bg-paper-hover">
                 <td className="py-2.5 px-3 font-mono text-caption text-ink-muted">
                   #{m.mcq_id}
@@ -306,7 +339,8 @@ export function AdminMcqBankWorkspace({
                   )}
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -355,6 +389,8 @@ export function AdminMcqBankWorkspace({
             Next →
           </Button>
         </div>
+      )}
+        </>
       )}
 
       {/* Create / Edit MCQ Modal */}

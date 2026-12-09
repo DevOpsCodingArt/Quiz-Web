@@ -3,7 +3,7 @@ const STEPS = [
     num: "01",
     label: "Pick Your Job",
     title: "Select a track, keep progress separate",
-    body: "Enroll in PPSC Intelligence Officer, PSCA Safe City PCO, or upcoming posts. Each job tracks its own coverage, accuracy, and readiness independently.",
+    body: "Enroll in any published PPSC, PSCA, FPSC, or NTS job track. Each job tracks its own coverage, accuracy, and readiness independently.",
   },
   {
     num: "02",

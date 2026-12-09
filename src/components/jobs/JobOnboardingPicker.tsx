@@ -6,6 +6,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { CatalogJobOption } from "@/lib/types/candidate";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
 import { ACCENT_BADGE, ACCENT_TOP_BORDER } from "./accentStyles";
 
 interface JobOnboardingPickerProps {
@@ -168,115 +169,127 @@ export function JobOnboardingPicker({
       </div>
 
       {/* Catalog Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {filtered.map((job) => {
-          const alreadyEnrolled = enrolledIds.has(job.id);
-          const negLabel =
-            job.negative_marking_penalty > 0
-              ? `-${job.negative_marking_penalty.toFixed(2)} negative`
-              : "No negative marking";
+      {catalog.length === 0 ? (
+        <JaaliEmptyState
+          title="No Published Job Tracks Available"
+          description="Ask an administrator to publish a job track in Admin Jobs Studio or assign you direct access."
+        />
+      ) : filtered.length === 0 ? (
+        <JaaliEmptyState
+          title="No Matching Job Tracks"
+          description="Try clearing your search filter or switching to All Agencies."
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {filtered.map((job) => {
+            const alreadyEnrolled = enrolledIds.has(job.id);
+            const negLabel =
+              job.negative_marking_penalty > 0
+                ? `-${job.negative_marking_penalty.toFixed(2)} negative`
+                : "No negative marking";
 
-          return (
-            <div
-              key={job.id}
-              className={`sheet-card border-t-3 ${ACCENT_TOP_BORDER[job.theme_accent]} p-5 sm:p-6 flex flex-col justify-between gap-4`}
-            >
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-mono font-semibold uppercase ${ACCENT_BADGE[job.theme_accent]}`}
-                    >
-                      {job.agency_short}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-xs border border-rule bg-sunk text-caption font-mono uppercase text-ink-soft">
-                      {job.employment_type === "contract"
-                        ? `Contract${job.contract_duration ? ` · ${job.contract_duration}` : ""}`
-                        : "Permanent"}
-                    </span>
+            return (
+              <div
+                key={job.id}
+                className={`sheet-card border-t-3 ${ACCENT_TOP_BORDER[job.theme_accent]} p-5 sm:p-6 flex flex-col justify-between gap-4`}
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-mono font-semibold uppercase ${ACCENT_BADGE[job.theme_accent]}`}
+                      >
+                        {job.agency_short}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-xs border border-rule bg-sunk text-caption font-mono uppercase text-ink-soft">
+                        {job.employment_type === "contract"
+                          ? `Contract${job.contract_duration ? ` · ${job.contract_duration}` : ""}`
+                          : "Permanent"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-caption font-mono">
+                      <span
+                        className={
+                          (job.access_price_pkr ?? 0) === 0
+                            ? "text-sabz font-semibold uppercase"
+                            : "text-lapis font-semibold uppercase"
+                        }
+                      >
+                        {(job.access_price_pkr ?? 0) === 0
+                          ? "Free Open"
+                          : `PKR ${job.access_price_pkr}`}
+                      </span>
+                      <span className="text-ink-muted uppercase">
+                        {job.bps_scale || "Competitive"}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 text-caption font-mono">
-                    <span
-                      className={
-                        (job.access_price_pkr ?? 0) === 0
-                          ? "text-sabz font-semibold uppercase"
-                          : "text-lapis font-semibold uppercase"
-                      }
-                    >
-                      {(job.access_price_pkr ?? 0) === 0
-                        ? "Free Open"
-                        : `PKR ${job.access_price_pkr}`}
-                    </span>
-                    <span className="text-ink-muted uppercase">
-                      {job.bps_scale || "Competitive"}
-                    </span>
+
+                  <div>
+                    <p className="text-caption font-ui uppercase text-ink-soft">
+                      {job.agency_name}
+                    </p>
+                    <h3 className="font-display text-display-m text-ink mt-0.5">
+                      {job.title}
+                    </h3>
                   </div>
+
+                  <dl className="grid grid-cols-3 gap-2 pt-3 border-t border-rule text-num font-mono">
+                    <div>
+                      <dt className="text-caption font-ui uppercase text-ink-muted">
+                        Verified Bank
+                      </dt>
+                      <dd className="text-ink font-semibold mt-0.5">
+                        {job.total_mcqs.toLocaleString()} MCQs
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-caption font-ui uppercase text-ink-muted">
+                        Full Mock
+                      </dt>
+                      <dd className="text-ink font-semibold mt-0.5">
+                        {job.mock_total_questions}Q · {job.mock_duration_minutes}m
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-caption font-ui uppercase text-ink-muted">
+                        Syllabus
+                      </dt>
+                      <dd className="text-ink font-semibold mt-0.5">
+                        {job.subjects_count} subjects
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
 
-                <div>
-                  <p className="text-caption font-ui uppercase text-ink-soft">
-                    {job.agency_name}
-                  </p>
-                  <h3 className="font-display text-display-m text-ink mt-0.5">
-                    {job.title}
-                  </h3>
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-rule-subtle">
+                  <span className="text-caption font-mono text-ink-soft">
+                    {negLabel}
+                  </span>
+
+                  {alreadyEnrolled ? (
+                    <Button
+                      href={`/jobs/${job.slug}/home`}
+                      variant="outline"
+                      size="sm"
+                    >
+                      Open Enrolled Hub →
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="lapis"
+                      size="sm"
+                      onClick={() => openEnrollModal(job)}
+                    >
+                      Select Track →
+                    </Button>
+                  )}
                 </div>
-
-                <dl className="grid grid-cols-3 gap-2 pt-3 border-t border-rule text-num font-mono">
-                  <div>
-                    <dt className="text-caption font-ui uppercase text-ink-muted">
-                      Verified Bank
-                    </dt>
-                    <dd className="text-ink font-semibold mt-0.5">
-                      {job.total_mcqs.toLocaleString()} MCQs
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-caption font-ui uppercase text-ink-muted">
-                      Full Mock
-                    </dt>
-                    <dd className="text-ink font-semibold mt-0.5">
-                      {job.mock_total_questions}Q · {job.mock_duration_minutes}m
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-caption font-ui uppercase text-ink-muted">
-                      Syllabus
-                    </dt>
-                    <dd className="text-ink font-semibold mt-0.5">
-                      {job.subjects_count} subjects
-                    </dd>
-                  </div>
-                </dl>
               </div>
-
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-rule-subtle">
-                <span className="text-caption font-mono text-ink-soft">
-                  {negLabel}
-                </span>
-
-                {alreadyEnrolled ? (
-                  <Button
-                    href={`/jobs/${job.slug}/home`}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Open Enrolled Hub →
-                  </Button>
-                ) : (
-                  <Button
-                    variant="lapis"
-                    size="sm"
-                    onClick={() => openEnrollModal(job)}
-                  >
-                    Select Track →
-                  </Button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Step 2 Enrollment Slip Dialog */}
       <ConfirmDialog

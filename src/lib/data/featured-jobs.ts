@@ -41,89 +41,33 @@ export interface SampleMcq {
   sourceLabel: string;
 }
 
-const FALLBACK_JOBS: FeaturedJob[] = [
-  {
-    id: 1,
-    slug: "ppsc-intelligence-officer-bs16",
-    agencyShort: "PPSC",
-    agencyName: "Punjab Public Service Commission",
-    accent: "ppsc",
-    title: "Intelligence Officer",
-    bpsScale: "BS-16",
-    rollPrefix: "PPSC-IO",
-    totalMcqs: 2154,
-    mockQuestions: 100,
-    mockMinutes: 90,
-    negativePenalty: 0.25,
-    subjectsCount: 10,
-    employmentType: "permanent",
-    contractDuration: "",
-    applyUrl: "",
-    accessPricePkr: 1000,
-  },
-  {
-    id: 2,
-    slug: "psca-pco-2026",
-    agencyShort: "PSCA",
-    agencyName: "Punjab Safe Cities Authority",
-    accent: "psca",
-    title: "Police Communication Officer (PCO)",
-    bpsScale: "PCO 2026",
-    rollPrefix: "PSCA-PCO",
-    totalMcqs: 1221,
-    mockQuestions: 100,
-    mockMinutes: 90,
-    negativePenalty: 0,
-    subjectsCount: 7,
-    employmentType: "contract",
-    contractDuration: "3 Years",
-    applyUrl: "",
-    accessPricePkr: 1000,
-  },
-];
-
-export const FALLBACK_SAMPLE_MCQ: SampleMcq = {
-  id: 101,
-  jobLabel: "PPSC Intelligence Officer · BS-16",
-  subjectName: "Pakistan Studies",
-  question:
-    "Who administered the oath of office to Quaid-e-Azam Muhammad Ali Jinnah as the first Governor-General of Pakistan on 15 August 1947?",
-  options: [
-    { label: "A", key: "A", text: "Lord Louis Mountbatten" },
-    { label: "B", key: "B", text: "Justice Mian Abdul Rashid" },
-    { label: "C", key: "C", text: "Liaquat Ali Khan" },
-    { label: "D", key: "D", text: "Sir Francis Mudie" },
-  ],
-  correctKey: "B",
-  why: "Justice Sir Mian Abdul Rashid, then Chief Justice of the Lahore High Court (and later Pakistan's first Chief Justice of the Federal Court), administered the oath to Quaid-e-Azam in Karachi on 15 August 1947.",
-  extraInfo:
-    "Frequently confused with Lord Mountbatten, who attended the power transfer ceremony on 14 August 1947 but did not administer the Governor-General oath. Liaquat Ali Khan took oath as the first Prime Minister the same day.",
-  sourceLabel: "PPSC One-Paper Past Papers",
-};
-
 function normalizeAccent(slug: string | null | undefined): AgencyAccent {
   if (slug === "psca" || slug === "fpsc" || slug === "nts") return slug;
   return "ppsc";
+}
+
+function getAnonClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !anonKey) return null;
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
   "use cache";
   cacheTag("featured-jobs");
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !anonKey) {
+  const supabase = getAnonClient();
+  if (!supabase) {
     cacheLife("minutes");
-    return FALLBACK_JOBS;
+    return [];
   }
 
   try {
-    const supabase = createClient(url, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-
     const { data, error } = await supabase
       .from("exams")
       .select(
@@ -135,7 +79,7 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
 
     if (error || !data || data.length === 0) {
       cacheLife("minutes");
-      return FALLBACK_JOBS;
+      return [];
     }
 
     cacheLife("hours");
@@ -167,6 +111,97 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
     });
   } catch {
     cacheLife("minutes");
-    return FALLBACK_JOBS;
+    return [];
+  }
+}
+
+export async function getHeroSampleMcq(): Promise<SampleMcq | null> {
+  "use cache";
+  cacheTag("featured-jobs");
+
+  const supabase = getAnonClient();
+  if (!supabase) {
+    cacheLife("minutes");
+    return null;
+  }
+
+  try {
+    const { data: exam } = await supabase
+      .from("exams")
+      .select("slug, short_title, title, bps_scale, agencies(short_name)")
+      .eq("is_published", true)
+      .gt("total_mcqs", 0)
+      .order("display_order", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (!exam) {
+      cacheLife("minutes");
+      return null;
+    }
+
+    const { data: samples, error } = await supabase.rpc("get_public_job_samples", {
+      p_exam_slug: exam.slug,
+    });
+    if (error || !Array.isArray(samples) || samples.length === 0) {
+      cacheLife("minutes");
+      return null;
+    }
+
+    const first = samples[0] as {
+      mcq_id?: number;
+      subject_name?: string;
+      question?: string;
+      options?: Array<{ key?: string; label?: string; text?: string }>;
+      correct_option?: string;
+      explanation_why_md?: string;
+      explanation_extra_md?: string;
+    };
+
+    const opts: SampleMcqOption[] = (first.options ?? [])
+      .filter(
+        (o): o is { key: "A" | "B" | "C" | "D"; label?: string; text: string } =>
+          (o.key === "A" || o.key === "B" || o.key === "C" || o.key === "D") &&
+          typeof o.text === "string"
+      )
+      .slice(0, 4)
+      .map((o) => ({
+        label: o.key,
+        key: o.key,
+        text: o.text,
+      }));
+
+    const key = first.correct_option;
+    const validKey: "A" | "B" | "C" | "D" =
+      key === "A" || key === "B" || key === "C" || key === "D" ? key : "A";
+
+    if (!first.mcq_id || !first.question || opts.length < 2) {
+      cacheLife("minutes");
+      return null;
+    }
+
+    const agency = Array.isArray(exam.agencies)
+      ? exam.agencies[0]
+      : exam.agencies;
+
+    cacheLife("hours");
+    return {
+      id: first.mcq_id,
+      jobLabel: `${exam.short_title || exam.title}${exam.bps_scale ? ` · ${exam.bps_scale}` : ""}`,
+      subjectName: first.subject_name || "General",
+      question: first.question,
+      options: opts,
+      correctKey: validKey,
+      why:
+        first.explanation_why_md ||
+        "Answer key verified in the live exam question bank.",
+      extraInfo: first.explanation_extra_md || "",
+      sourceLabel: agency?.short_name
+        ? `${agency.short_name} Verified Bank`
+        : "Verified Question Bank",
+    };
+  } catch {
+    cacheLife("minutes");
+    return null;
   }
 }

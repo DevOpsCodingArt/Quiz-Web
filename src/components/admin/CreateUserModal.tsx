@@ -260,7 +260,7 @@ export function CreateUserModal({
                 required
                 value={fullName}
                 onChange={(e) => handleFullNameChange(e.target.value)}
-                placeholder="e.g. Bilal Ahmed"
+                placeholder="e.g. Candidate Name"
                 className="w-full h-9 px-3 rounded-sm border border-rule bg-paper text-ui text-ink"
               />
             </div>
@@ -278,7 +278,7 @@ export function CreateUserModal({
                   setUsernameTouched(true);
                   setUsername(e.target.value.toLowerCase());
                 }}
-                placeholder="bilal_ahmed"
+                placeholder="candidate_handle"
                 className="w-full h-9 px-3 rounded-sm border border-rule bg-paper text-caption font-mono text-ink"
               />
             </div>
@@ -292,7 +292,7 @@ export function CreateUserModal({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="bilal@example.com"
+                placeholder="candidate@example.com"
                 className="w-full h-9 px-3 rounded-sm border border-rule bg-paper text-caption font-mono text-ink"
               />
             </div>

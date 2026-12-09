@@ -70,10 +70,12 @@ async function GuideArticleContent({ params }: GuideArticlePageProps) {
           </div>
 
           <Link
-            href={`/jobs/${guide.relatedJobSlug}`}
+            href={guide.relatedJobSlug ? `/jobs/${guide.relatedJobSlug}` : "/jobs"}
             className="btn-turmeric inline-flex items-center justify-center min-h-11 px-5 text-ui font-ui font-semibold whitespace-nowrap"
           >
-            View Syllabus &amp; Sample MCQs →
+            {guide.relatedJobSlug
+              ? "View Syllabus & Sample MCQs →"
+              : "Browse Open Job Tracks →"}
           </Link>
         </div>
       </article>

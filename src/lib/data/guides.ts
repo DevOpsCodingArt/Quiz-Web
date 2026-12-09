@@ -20,8 +20,8 @@ export const STUDY_GUIDES: StudyGuide[] = [
     title: "Mastering PPSC -0.25 Negative Marking Without Leaving Marks Behind",
     summary:
       "When to guess, when to leave an OMR bubble blank, and how the 50/50 elimination rule protects your final merit score.",
-    relatedJobSlug: "ppsc-intelligence-officer-bs16",
-    relatedJobLabel: "PPSC Intelligence Officer (BS-16)",
+    relatedJobSlug: "",
+    relatedJobLabel: "Browse Open PPSC & Competitive Tracks",
     sections: [
       {
         heading: "1. Understand the Expected Value Math",
@@ -47,19 +47,19 @@ export const STUDY_GUIDES: StudyGuide[] = [
     ],
   },
   {
-    slug: "ppsc-intelligence-officer-syllabus-guide",
+    slug: "ppsc-one-paper-syllabus-guide",
     agencyTag: "PPSC · Syllabus",
     readTimeMinutes: 6,
-    title: "PPSC Intelligence Officer (BS-16): Complete 10-Subject Study Blueprint",
+    title: "PPSC One-Paper General Ability: Complete Subject Weightage Blueprint",
     summary:
       "How to allocate daily Prepare drills across General Knowledge, Pakistan Studies, Everyday Science, English, Computer, and Basic Math.",
-    relatedJobSlug: "ppsc-intelligence-officer-bs16",
-    relatedJobLabel: "PPSC Intelligence Officer (BS-16)",
+    relatedJobSlug: "",
+    relatedJobLabel: "Explore Published PPSC Tracks",
     sections: [
       {
         heading: "1. High-Weight Subjects Drive Merit",
         paragraphs: [
-          "PPSC's one-paper syllabus spreads 100 MCQs across 10 core areas, with General Knowledge, Pakistan Studies, Current Affairs, English, and Everyday Science forming the heaviest scoring backbone.",
+          "PPSC's one-paper syllabus spreads 100 MCQs across core areas, with General Knowledge, Pakistan Studies, Current Affairs, English, and Everyday Science forming the heaviest scoring backbone.",
           "Instead of reading static 800-page books passively, measure subject-level mastery weekly and direct 60% of your Prepare drills to your lowest-mastery high-weight subjects.",
         ],
       },
@@ -72,26 +72,26 @@ export const STUDY_GUIDES: StudyGuide[] = [
     ],
   },
   {
-    slug: "psca-pco-exam-pattern-checklist",
+    slug: "psca-it-exam-pattern-checklist",
     agencyTag: "PSCA · Pattern",
     readTimeMinutes: 4,
-    title: "PSCA Police Communication Officer (PCO) 2026: Exam Pattern & Preparation Checklist",
+    title: "PSCA Technical & Operations Screening: Exam Pattern & Preparation Checklist",
     summary:
-      "Key focus areas for Punjab Safe Cities Authority PCO written screening — communication skills, IT fundamentals, and situational awareness.",
-    relatedJobSlug: "psca-pco-2026",
-    relatedJobLabel: "PSCA Police Communication Officer (PCO)",
+      "Key focus areas for Punjab Safe Cities Authority written screening — communication skills, IT fundamentals, and situational awareness.",
+    relatedJobSlug: "",
+    relatedJobLabel: "Browse Open PSCA Tracks",
     sections: [
       {
         heading: "1. Balanced Domain Coverage",
         paragraphs: [
-          "Unlike generic clerical tests, PSCA PCO tests blend English Comprehension, Computer & IT Networking basics, Logical Reasoning, and Punjab/Pakistan general awareness.",
-          "Because there is no negative marking penalty on standard PCO patterns, time discipline matters even more — aim to leave zero blanks on the OMR sheet.",
+          "PSCA screening tests blend English Comprehension, Computer & IT Networking basics, Logical Reasoning, and Punjab/Pakistan general awareness.",
+          "When your target post has zero negative marking penalty, time discipline matters even more — aim to leave zero blanks on the OMR sheet.",
         ],
       },
       {
         heading: "2. Timed Mini Mocks Before Full Sittings",
         paragraphs: [
-          "Start with 25-MCQ Quick Sprint mocks during weeknights to build a sub-50-second pace per question, then graduate to full 90-minute simulations two weeks before test day.",
+          "Start with 25-MCQ Quick Sprint mocks during weeknights to build a sub-50-second pace per question, then graduate to full timed simulations two weeks before test day.",
         ],
       },
     ],
@@ -103,8 +103,8 @@ export const STUDY_GUIDES: StudyGuide[] = [
     title: "Why Retrieval Practice & 2x Mastery Beats Reading Solved PDF Guides",
     summary:
       "How active recall, immediate 'Why' margin notes, and requiring two consecutive confident solves eliminate false familiarity.",
-    relatedJobSlug: "ppsc-intelligence-officer-bs16",
-    relatedJobLabel: "Explore PPSC Intelligence Officer Track",
+    relatedJobSlug: "",
+    relatedJobLabel: "Browse Published Exam Tracks",
     sections: [
       {
         heading: "1. The Illusion of Competence",

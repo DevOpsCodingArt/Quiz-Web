@@ -163,7 +163,17 @@ export function AdminOverviewWorkspace({
               </tr>
             </thead>
             <tbody className="divide-y divide-rule font-ui">
-              {jobs.map((j) => (
+              {jobs.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="py-10 px-4 text-center text-caption text-ink-muted"
+                  >
+                    No job tracks created yet. Open Jobs Studio to create your first job track.
+                  </td>
+                </tr>
+              ) : (
+                jobs.map((j) => (
                 <tr
                   key={j.exam_id}
                   className="hover:bg-paper-hover transition-colors"
@@ -220,7 +230,8 @@ export function AdminOverviewWorkspace({
                     </Link>
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>

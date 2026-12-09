@@ -1,5 +1,7 @@
 import type { FeaturedJob } from "@/lib/data/featured-jobs";
 import { AdmitJobCard } from "@/components/ui/AdmitJobCard";
+import { Button } from "@/components/ui/Button";
+import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
 
 interface OpenJobsRailProps {
   jobs: FeaturedJob[];
@@ -27,11 +29,23 @@ export function OpenJobsRail({ jobs }: OpenJobsRailProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {jobs.map((job) => (
-            <AdmitJobCard key={job.slug} job={job} />
-          ))}
-        </div>
+        {jobs.length === 0 ? (
+          <JaaliEmptyState
+            title="No Open Job Tracks Published Yet"
+            description="Published PPSC, PSCA, FPSC, and NTS job preparation banks will appear here once added by our editorial team."
+            action={
+              <Button href="/guides" variant="outline" size="sm">
+                Read Strategy Guides →
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {jobs.map((job) => (
+              <AdmitJobCard key={job.slug} job={job} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

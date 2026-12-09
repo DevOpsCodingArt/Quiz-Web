@@ -587,7 +587,7 @@ export function NotificationComposerForm({
               maxLength={160}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. PPSC Intelligence Officer Roll No Slips & Practice Update"
+              placeholder="e.g. Exam Schedule & Syllabus Update"
               className="w-full h-10 px-3 rounded-sm border border-rule bg-paper text-ui font-ui text-ink"
             />
           </div>
@@ -623,7 +623,7 @@ export function NotificationComposerForm({
                 type="text"
                 value={actionUrl}
                 onChange={(e) => setActionUrl(e.target.value)}
-                placeholder="/jobs/ppsc-intelligence-officer-bs16/home"
+                placeholder="/my-jobs"
                 className="w-full h-9 px-3 rounded-sm border border-rule bg-paper text-caption font-mono text-ink"
               />
               <div className="flex flex-wrap gap-1.5">
