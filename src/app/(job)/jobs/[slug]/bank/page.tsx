@@ -38,7 +38,7 @@ async function JobBankContent({ params, searchParams }: BankPageProps) {
 
   if (ctx.status === "not_found") notFound();
   if (ctx.status === "not_enrolled") {
-    redirect(`/my-jobs?enroll=${encodeURIComponent(slug)}`);
+    redirect(`/my-jobs?request=${encodeURIComponent(slug)}`);
   }
 
   const initialState: BankStateFilter =
@@ -73,6 +73,7 @@ async function JobBankContent({ params, searchParams }: BankPageProps) {
 
   return (
     <JobBankWorkspace
+      key={ctx.data.examId}
       progress={ctx.data.progress}
       initial={initial}
       initialStateFilter={initialState}

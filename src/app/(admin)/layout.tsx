@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AuthNavShell } from "@/components/layout/AuthNavShell";
+import { ShellSkeleton } from "@/components/layout/ShellSkeleton";
 import type { NavItem } from "@/components/layout/NavLinks";
 
 const ADMIN_NAV_ITEMS: readonly NavItem[] = [
@@ -14,7 +15,14 @@ const ADMIN_NAV_ITEMS: readonly NavItem[] = [
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+    <Suspense
+      fallback={
+        <ShellSkeleton
+          variant="admin"
+          staffNotice="STAFF VIEW · ACCESS IS LOGGED"
+        />
+      }
+    >
       <AuthNavShell
         homeHref="/admin"
         brandBadge="Control Room"

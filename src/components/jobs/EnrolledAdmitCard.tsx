@@ -3,25 +3,19 @@
 import Link from "next/link";
 import type { MyJobSummary } from "@/lib/types/candidate";
 import { ReadinessSeal } from "@/components/ui/ReadinessSeal";
-import { Button } from "@/components/ui/Button";
 import { ACCENT_BADGE, ACCENT_TOP_BORDER } from "./accentStyles";
 
 interface EnrolledAdmitCardProps {
   job: MyJobSummary;
   onEditGoal: (job: MyJobSummary) => void;
-  onArchive: (job: MyJobSummary) => void;
-  onRestore?: (job: MyJobSummary) => void;
   busy?: boolean;
 }
 
 export function EnrolledAdmitCard({
   job,
   onEditGoal,
-  onArchive,
-  onRestore,
   busy = false,
 }: EnrolledAdmitCardProps) {
-  const isArchived = job.status === "archived";
   const countdownText =
     job.days_left === null
       ? "Test date not set"
@@ -33,9 +27,7 @@ export function EnrolledAdmitCard({
 
   return (
     <article
-      className={`sheet-card border-t-3 ${ACCENT_TOP_BORDER[job.theme_accent]} flex flex-col sm:flex-row overflow-hidden transition-[transform,box-shadow] duration-150 ${
-        isArchived ? "opacity-80" : "hover:shadow-lifted"
-      }`}
+      className={`sheet-card border-t-3 ${ACCENT_TOP_BORDER[job.theme_accent]} flex flex-col sm:flex-row overflow-hidden transition-[transform,box-shadow] duration-150 hover:shadow-lifted`}
     >
       {/* Left Admit-Card Face */}
       <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
@@ -59,18 +51,8 @@ export function EnrolledAdmitCard({
               )}
             </div>
 
-            <span
-              className={`text-caption font-mono uppercase ${
-                (job.access_price_pkr ?? 0) === 0 || job.has_paid_pass
-                  ? "text-sabz font-semibold"
-                  : "text-ink-muted"
-              }`}
-            >
-              {(job.access_price_pkr ?? 0) === 0
-                ? "Free Open"
-                : job.has_paid_pass
-                  ? "Full Pass"
-                  : "Free Plan"}
+            <span className="text-caption font-mono uppercase text-sabz font-semibold">
+              {job.access_policy === "open_free" ? "Open Free" : "Authorized"}
             </span>
           </div>
 
@@ -141,65 +123,37 @@ export function EnrolledAdmitCard({
 
         {/* Secondary Card Controls */}
         <div className="flex flex-wrap items-center gap-3 pt-1 text-caption font-ui">
-          {!isArchived ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onEditGoal(job)}
-                disabled={busy}
-                className="text-lapis font-medium underline decoration-dotted underline-offset-4 hover:decoration-solid cursor-pointer disabled:opacity-50"
-              >
-                Edit test date &amp; target
-              </button>
-              <span className="text-rule-strong" aria-hidden="true">
-                |
-              </span>
-              <button
-                type="button"
-                onClick={() => onArchive(job)}
-                disabled={busy}
-                className="text-ink-soft hover:text-sindoor transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Archive job
-              </button>
-            </>
-          ) : (
-            onRestore && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onRestore(job)}
-                disabled={busy}
-              >
-                Restore Job Track
-              </Button>
-            )
-          )}
+          <button
+            type="button"
+            onClick={() => onEditGoal(job)}
+            disabled={busy}
+            className="text-lapis font-medium underline decoration-dotted underline-offset-4 hover:decoration-solid cursor-pointer disabled:opacity-50"
+          >
+            Edit test date &amp; target
+          </button>
         </div>
       </div>
 
       {/* Perforated Right Admit Stub */}
-      {!isArchived && (
-        <div className="sm:w-44 border-t sm:border-t-0 sm:border-l border-dashed border-rule-strong bg-sunk px-5 py-4 sm:py-6 flex sm:flex-col items-center justify-between sm:justify-center gap-3 text-center">
-          <ReadinessSeal
-            score={Number(job.readiness_score)}
-            band=""
-            isUnlocked={Number(job.readiness_score) > 0 || job.seen_count >= 20}
-            answersTotal={job.seen_count}
-            targetScore={job.target_score}
-            size="sm"
-          />
-          <Link
-            href={`/jobs/${job.slug}/home`}
-            className="btn-lapis inline-flex items-center justify-center min-h-10 px-4 text-ui font-ui font-semibold whitespace-nowrap"
-          >
-            Continue
-            <span aria-hidden="true" className="ml-1.5">
-              →
-            </span>
-          </Link>
-        </div>
-      )}
+      <div className="sm:w-44 border-t sm:border-t-0 sm:border-l border-dashed border-rule-strong bg-sunk px-5 py-4 sm:py-6 flex sm:flex-col items-center justify-between sm:justify-center gap-3 text-center">
+        <ReadinessSeal
+          score={Number(job.readiness_score)}
+          band=""
+          isUnlocked={Number(job.readiness_score) > 0 || job.seen_count >= 20}
+          answersTotal={job.seen_count}
+          targetScore={job.target_score}
+          size="sm"
+        />
+        <Link
+          href={`/jobs/${job.slug}/home`}
+          className="btn-lapis inline-flex items-center justify-center min-h-10 px-4 text-ui font-ui font-semibold whitespace-nowrap"
+        >
+          Continue
+          <span aria-hidden="true" className="ml-1.5">
+            →
+          </span>
+        </Link>
+      </div>
     </article>
   );
 }

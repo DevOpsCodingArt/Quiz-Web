@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { JobProgressPayload } from "@/lib/types/candidate";
@@ -77,6 +77,7 @@ export function JobBankWorkspace({
   const [expandedNotes, setExpandedNotes] = useState<Record<number, boolean>>(
     {}
   );
+  const requestSeqRef = useRef(0);
 
   const fetchBank = useCallback(
     async (
@@ -85,6 +86,7 @@ export function JobBankWorkspace({
       nextQuery: string,
       nextPage: number
     ) => {
+      const seq = ++requestSeqRef.current;
       setLoading(true);
       setError(null);
       try {
@@ -101,6 +103,8 @@ export function JobBankWorkspace({
           }
         );
 
+        if (seq !== requestSeqRef.current) return;
+
         if (rpcErr) {
           if (rpcErr.message?.includes("bank_locked_during_active_mock")) {
             setLocked(true);
@@ -114,11 +118,14 @@ export function JobBankWorkspace({
         setTotal(payload.total ?? 0);
         setItems(Array.isArray(payload.items) ? payload.items : []);
       } catch (err) {
+        if (seq !== requestSeqRef.current) return;
         setError(
           err instanceof Error ? err.message : "Could not load Question Bank."
         );
       } finally {
-        setLoading(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [job.exam_id]

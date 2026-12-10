@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/auth/session";
 import {
+  getMyJobCatalogStatus,
   getMyJobsList,
-  getPublishedCatalogJobs,
 } from "@/lib/data/candidate";
 import { MyJobsWorkspace } from "@/components/jobs/MyJobsWorkspace";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 interface MyJobsPageProps {
-  searchParams: Promise<{ enroll?: string }>;
+  searchParams: Promise<{ enroll?: string; request?: string }>;
 }
 
 function MyJobsSkeleton() {
@@ -35,17 +35,18 @@ async function MyJobsContent({ searchParams }: MyJobsPageProps) {
     redirect("/login?next=/my-jobs");
   }
 
-  const [myJobs, catalog] = await Promise.all([
+  const [myJobs, catalogStatus] = await Promise.all([
     getMyJobsList(),
-    getPublishedCatalogJobs(),
+    getMyJobCatalogStatus(),
   ]);
 
   return (
     <MyJobsWorkspace
+      key={`${myJobs.map((j) => `${j.exam_id}:${j.target_score}:${j.test_date ?? ""}`).join("|")}#${catalogStatus.map((c) => `${c.id}:${c.has_access ? 1 : 0}:${c.pending_request?.id ?? 0}`).join("|")}`}
       userId={account.id}
       initialJobs={myJobs}
-      catalog={catalog}
-      initialEnrollSlug={params.enroll}
+      initialCatalog={catalogStatus}
+      initialRequestSlug={params.request || params.enroll}
     />
   );
 }

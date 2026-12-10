@@ -42,6 +42,9 @@ export function JobConfigEditor({
   const [accessPricePkr, setAccessPricePkr] = useState(
     Number(exam.access_price_pkr ?? 0)
   );
+  const [accessPolicy, setAccessPolicy] = useState<
+    "approval_required" | "open_free"
+  >(exam.access_policy === "open_free" ? "open_free" : "approval_required");
   const [freeDaily, setFreeDaily] = useState(exam.free_daily_mcq_limit);
   const [freeMocks, setFreeMocks] = useState(exam.free_mock_limit);
   const [published, setPublished] = useState(exam.is_published);
@@ -84,6 +87,7 @@ export function JobConfigEditor({
           negative_marking_penalty: negPen,
           passing_percentage: passPct,
           access_price_pkr: Math.max(0, Math.round(accessPricePkr)),
+          access_policy: accessPolicy,
           free_daily_mcq_limit: freeDaily,
           free_mock_limit: freeMocks,
           is_published: published,
@@ -337,10 +341,33 @@ export function JobConfigEditor({
             className="w-full h-9 px-3 rounded-sm border border-rule bg-paper font-mono text-ink"
           />
           <p className="text-caption text-ink-muted mt-1">
-            {accessPricePkr === 0
-              ? "0 PKR = Free Open Access for all enrolled users."
-              : `Paid pass required (PKR ${accessPricePkr}) beyond free trial limits.`}
+            {accessPolicy === "open_free"
+              ? "Open Free: any logged-in user can start immediately."
+              : accessPricePkr === 0
+                ? "Approval Required: admin grants access manually."
+                : `Approval Required: candidate pays PKR ${accessPricePkr} and requests unlock.`}
           </p>
+        </div>
+        <div>
+          <label className="block text-caption text-ink-soft mb-1">
+            Job RBAC Access Policy
+          </label>
+          <select
+            value={accessPolicy}
+            onChange={(e) =>
+              setAccessPolicy(
+                e.target.value === "open_free"
+                  ? "open_free"
+                  : "approval_required"
+              )
+            }
+            className="w-full h-9 px-3 rounded-sm border border-rule bg-paper text-caption font-ui text-ink"
+          >
+            <option value="approval_required">
+              Approval Required (Locked by Default)
+            </option>
+            <option value="open_free">Open Free (Self-Enroll Allowed)</option>
+          </select>
         </div>
         <div>
           <label className="block text-caption text-ink-soft mb-1">

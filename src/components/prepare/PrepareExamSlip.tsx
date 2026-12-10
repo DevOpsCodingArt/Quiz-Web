@@ -114,7 +114,9 @@ export function PrepareExamSlip({
     }
     firstRunRef.current = false;
 
+    let cancelled = false;
     const timer = window.setTimeout(async () => {
+      if (cancelled) return;
       setCountsLoading(true);
       try {
         const supabase = createSupabaseBrowserClient();
@@ -126,15 +128,18 @@ export function PrepareExamSlip({
               selectedSubjectIds.length > 0 ? selectedSubjectIds : null,
           }
         );
-        if (!rpcErr && data) {
+        if (!cancelled && !rpcErr && data) {
           setCounts(data as PreparePoolCounts);
         }
       } finally {
-        setCountsLoading(false);
+        if (!cancelled) setCountsLoading(false);
       }
     }, 150);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [job.exam_id, selectedSubjectIds]);
 
   const freeRemaining =

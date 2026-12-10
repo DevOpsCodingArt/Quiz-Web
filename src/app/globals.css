@@ -883,13 +883,12 @@
     font-variant-numeric: tabular-nums slashed-zero;
   }
 
-  /* Orchestrated Page-Load Stagger Container: set `style={{ "--i": index }}` on children */
+  /* Eliminate opacity-0 mount flicker on interactive route transitions */
   .reveal-stagger > * {
-    animation: rise var(--duration-rise) var(--ease-ink) both;
-    animation-delay: calc(var(--i, 0) * var(--stagger-step));
+    animation: none;
   }
 
-  /* Subject Ledger Ink-Soak Progress Bar */
+  /* Subject Ledger Ink-Soak Progress Bar (smooth transition without 200ms zero-width flash) */
   .ink-bar {
     position: relative;
     block-size: 0.25rem;
@@ -904,8 +903,7 @@
     border-radius: inherit;
     background-color: var(--bar-fill, var(--lapis));
     transform-origin: left center;
-    animation: ink-fill var(--duration-ink-bar) var(--ease-ink) both;
-    animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+    transition: transform var(--duration-fast) var(--ease-ink);
   }
 }
 

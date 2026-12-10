@@ -51,8 +51,8 @@ export function ManageUserAccessModal({
 }: ManageUserAccessModalProps) {
   const [accessKind, setAccessKind] = useState<
     "free_grant" | "paid" | "scholarship"
-  >("free_grant");
-  const [scope, setScope] = useState<"all_access" | "jobs">("all_access");
+  >("paid");
+  const [scope, setScope] = useState<"all_access" | "jobs">("jobs");
   const firstPublished = exams.find((e) => e.is_published);
   const [selectedExamIds, setSelectedExamIds] = useState<number[]>(
     firstPublished ? [firstPublished.id] : []

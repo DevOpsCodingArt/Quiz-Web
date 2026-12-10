@@ -7,6 +7,17 @@ export interface PasswordChangeInput {
 const TEMP_PASSWORD_CHARSET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#";
 
+/** Validates a single password against length bounds. Returns null when valid. */
+export function validatePassword(password: string): string | null {
+  if (password.length < 8) {
+    return "Password must be at least 8 characters.";
+  }
+  if (password.length > 128) {
+    return "Password must be 128 characters or fewer.";
+  }
+  return null;
+}
+
 /**
  * Validates self-service password rotation inputs on client & unit tests.
  * Returns null when valid, or a user-facing error message.
@@ -15,11 +26,9 @@ export function validatePasswordChange(input: PasswordChangeInput): string | nul
   if (!input.currentPassword) {
     return "Enter your current password.";
   }
-  if (input.newPassword.length < 8) {
-    return "New password must be at least 8 characters.";
-  }
-  if (input.newPassword.length > 128) {
-    return "New password must be 128 characters or fewer.";
+  const strengthErr = validatePassword(input.newPassword);
+  if (strengthErr) {
+    return strengthErr;
   }
   if (input.newPassword === input.currentPassword) {
     return "New password must differ from your current password.";

@@ -30,7 +30,7 @@ async function PrepareSetupContent({ params, searchParams }: PreparePageProps) {
 
   if (res.status === "not_found") notFound();
   if (res.status === "not_enrolled") {
-    redirect(`/my-jobs?enroll=${encodeURIComponent(slug)}`);
+    redirect(`/my-jobs?request=${encodeURIComponent(slug)}`);
   }
 
   const initialPool =
@@ -50,6 +50,7 @@ async function PrepareSetupContent({ params, searchParams }: PreparePageProps) {
 
   return (
     <PrepareExamSlip
+      key={res.data.progress.job.exam_id}
       setup={res.data}
       initialPool={initialPool}
       initialCount={initialCount}

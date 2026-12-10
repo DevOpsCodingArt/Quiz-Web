@@ -10,6 +10,7 @@ export interface MyJobSummary {
   contract_duration?: string;
   apply_url?: string;
   access_price_pkr?: number;
+  access_policy?: "approval_required" | "open_free";
   agency_short: string;
   theme_accent: ThemeAccent;
   roll_number: string;
@@ -45,10 +46,30 @@ export interface CatalogJobOption {
   contract_duration?: string;
   apply_url?: string;
   access_price_pkr?: number;
+  access_policy?: "approval_required" | "open_free";
   agency_short: string;
   agency_name: string;
   theme_accent: ThemeAccent;
   subjects_count: number;
+}
+
+export interface JobAccessRequestSummary {
+  id: number;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  payment_method?: string;
+  payment_ref?: string;
+  amount_pkr?: number;
+  candidate_note?: string;
+  admin_note?: string;
+  reviewed_at?: string | null;
+  created_at: string;
+}
+
+export interface CatalogJobStatusItem extends CatalogJobOption {
+  has_access: boolean;
+  is_enrolled: boolean;
+  pending_request: JobAccessRequestSummary | null;
+  latest_request: JobAccessRequestSummary | null;
 }
 
 export interface JobSubjectProgress {

@@ -64,27 +64,22 @@ export function JobSwitcherDropdown({
     };
   }, [open]);
 
-  async function handleSelectJob(job: MyJobSummary) {
+  function handleSelectJob(job: MyJobSummary) {
     setOpen(false);
     if (job.slug === currentJob.slug) return;
 
     const tab = getCurrentTab(pathname);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        await supabase
-          .from("profiles")
-          .update({ active_exam_id: job.exam_id })
-          .eq("id", user.id);
-      }
-    } catch {
-      // Non-blocking: navigation still switches active job context
-    }
-
+    // Navigate immediately for zero-stutter switching; persist active job non-blocking in background
     router.push(`/jobs/${job.slug}/${tab}`);
+
+    void (async () => {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        await supabase.rpc("set_active_exam", { p_exam_id: job.exam_id });
+      } catch {
+        // Non-blocking: navigation already switched active job context
+      }
+    })();
   }
 
   return (

@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AuthNavShell } from "@/components/layout/AuthNavShell";
+import { ShellSkeleton } from "@/components/layout/ShellSkeleton";
 import type { NavItem } from "@/components/layout/NavLinks";
 
 const CANDIDATE_NAV_ITEMS: readonly NavItem[] = [
@@ -14,7 +15,7 @@ export default function CandidateLayout({
   children: ReactNode;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+    <Suspense fallback={<ShellSkeleton variant="candidate" />}>
       <AuthNavShell
         homeHref="/my-jobs"
         navItems={CANDIDATE_NAV_ITEMS}

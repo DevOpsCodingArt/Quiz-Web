@@ -4,6 +4,7 @@ import { getCurrentAccount } from "@/lib/auth/session";
 import { getJobContextBySlug } from "@/lib/data/candidate";
 import { getMyNotificationsServer } from "@/lib/data/notifications";
 import { JobScopedShell } from "@/components/layout/JobScopedShell";
+import { ShellSkeleton } from "@/components/layout/ShellSkeleton";
 
 interface JobLayoutProps {
   children: ReactNode;
@@ -28,7 +29,7 @@ async function JobLayoutGuard({ children, params }: JobLayoutProps) {
   }
 
   if (ctx.status === "not_enrolled") {
-    redirect(`/my-jobs?enroll=${encodeURIComponent(slug)}`);
+    redirect(`/my-jobs?request=${encodeURIComponent(slug)}`);
   }
 
   return (
@@ -46,7 +47,7 @@ async function JobLayoutGuard({ children, params }: JobLayoutProps) {
 
 export default function JobLayout({ children, params }: JobLayoutProps) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+    <Suspense fallback={<ShellSkeleton variant="job" />}>
       <JobLayoutGuard params={params}>{children}</JobLayoutGuard>
     </Suspense>
   );

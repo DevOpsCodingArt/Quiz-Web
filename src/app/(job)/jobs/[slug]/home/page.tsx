@@ -29,11 +29,12 @@ async function JobHomeContent({ params }: JobHomePageProps) {
   }
 
   if (ctx.status === "not_enrolled") {
-    redirect(`/my-jobs?enroll=${encodeURIComponent(slug)}`);
+    redirect(`/my-jobs?request=${encodeURIComponent(slug)}`);
   }
 
   return (
     <JobHubWorkspace
+      key={ctx.data.examId}
       progress={ctx.data.progress}
       announcements={ctx.data.announcements}
     />

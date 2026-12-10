@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { validatePassword } from "@/lib/security/passwords";
 import type { AdminWhoAmI } from "@/lib/types/admin";
 
 interface CreateUserBody {
@@ -12,7 +13,7 @@ interface CreateUserBody {
   city?: string;
   role?: "candidate" | "moderator" | "support" | "superadmin";
   enroll_exam_ids?: number[];
-  access_mode?: "free_standard" | "free_full_access" | "paid_pass";
+  access_mode?: "no_jobs" | "free_full_access" | "paid_pass";
   access_scope?: "all_access" | "jobs";
   access_exam_ids?: number[];
   valid_days?: number;
@@ -22,7 +23,7 @@ interface CreateUserBody {
 }
 
 const VALID_ROLES = new Set(["candidate", "moderator", "support", "superadmin"]);
-const VALID_MODES = new Set(["free_standard", "free_full_access", "paid_pass"]);
+const VALID_MODES = new Set(["no_jobs", "free_full_access", "paid_pass"]);
 
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
@@ -66,8 +67,8 @@ export async function POST(request: Request) {
     ? (body.role as "candidate" | "moderator" | "support" | "superadmin")
     : "candidate";
   const accessMode = VALID_MODES.has(String(body.access_mode))
-    ? (body.access_mode as "free_standard" | "free_full_access" | "paid_pass")
-    : "free_standard";
+    ? (body.access_mode as "no_jobs" | "free_full_access" | "paid_pass")
+    : "no_jobs";
 
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return NextResponse.json(
@@ -75,15 +76,32 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (password.length < 8) {
-    return NextResponse.json(
-      { error: "Password must be at least 8 characters." },
-      { status: 400 }
-    );
+  const passwordErr = validatePassword(password);
+  if (passwordErr) {
+    return NextResponse.json({ error: passwordErr }, { status: 400 });
   }
   if (!/^[a-z0-9_]{3,32}$/.test(username)) {
     return NextResponse.json(
       { error: "Username must be 3–32 lowercase letters, numbers, or underscores." },
+      { status: 400 }
+    );
+  }
+
+  const enrollExamIds = Array.isArray(body.enroll_exam_ids)
+    ? body.enroll_exam_ids.filter((n) => Number.isInteger(n) && n > 0)
+    : [];
+  const accessExamIds = Array.isArray(body.access_exam_ids)
+    ? body.access_exam_ids.filter((n) => Number.isInteger(n) && n > 0)
+    : enrollExamIds;
+  const accessScope = body.access_scope === "all_access" ? "all_access" : "jobs";
+
+  if (
+    accessMode !== "no_jobs" &&
+    accessScope === "jobs" &&
+    accessExamIds.length === 0
+  ) {
+    return NextResponse.json(
+      { error: "Select at least one job track or choose 'No Job Access Yet'." },
       { status: 400 }
     );
   }
@@ -108,12 +126,6 @@ export async function POST(request: Request) {
   }
 
   const newUserId = created.user.id;
-  const enrollExamIds = Array.isArray(body.enroll_exam_ids)
-    ? body.enroll_exam_ids.filter((n) => Number.isInteger(n) && n > 0)
-    : [];
-  const accessExamIds = Array.isArray(body.access_exam_ids)
-    ? body.access_exam_ids.filter((n) => Number.isInteger(n) && n > 0)
-    : enrollExamIds;
 
   const { data: provisioned, error: provErr } = await supabase.rpc(
     "admin_provision_user_access",
@@ -125,15 +137,12 @@ export async function POST(request: Request) {
         phone,
         city,
         role,
-        enroll_exam_ids: enrollExamIds,
+        enroll_exam_ids: accessMode === "no_jobs" ? [] : enrollExamIds,
         access_mode: accessMode,
-        access_scope:
-          body.access_scope === "jobs" && accessExamIds.length > 0
-            ? "jobs"
-            : "all_access",
-        access_exam_ids: accessExamIds,
+        access_scope: accessScope,
+        access_exam_ids: accessMode === "no_jobs" ? [] : accessExamIds,
         valid_days: Number(body.valid_days) || 90,
-        amount_pkr: Math.max(0, Number(body.amount_pkr) || 0),
+        amount_pkr: accessMode === "paid_pass" ? Math.max(0, Number(body.amount_pkr) || 0) : 0,
         payment_ref: String(body.payment_ref ?? "").trim(),
         reason:
           String(body.reason ?? "").trim() || "Account created by administrator",

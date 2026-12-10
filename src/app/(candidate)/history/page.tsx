@@ -42,7 +42,10 @@ async function HistoryContent() {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const rows: HistorySessionRow[] = (sessRes.data ?? []).map((s) => {
+  const allowedExamIds = new Set(myJobs.map((j) => j.exam_id));
+  const rows: HistorySessionRow[] = (sessRes.data ?? [])
+    .filter((s) => allowedExamIds.has(s.exam_id))
+    .map((s) => {
     const exam = Array.isArray(s.exams) ? s.exams[0] : s.exams;
     const agency = exam?.agencies
       ? Array.isArray(exam.agencies)

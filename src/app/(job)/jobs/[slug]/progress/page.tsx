@@ -26,7 +26,7 @@ async function ProgressContent({ params }: ProgressPageProps) {
 
   if (ctx.status === "not_found") notFound();
   if (ctx.status === "not_enrolled") {
-    redirect(`/my-jobs?enroll=${encodeURIComponent(slug)}`);
+    redirect(`/my-jobs?request=${encodeURIComponent(slug)}`);
   }
 
   // PKT calendar date (computed on server after io() inside getJobContextBySlug)
@@ -35,7 +35,11 @@ async function ProgressContent({ params }: ProgressPageProps) {
   }).format(new Date());
 
   return (
-    <JobProgressDashboard progress={ctx.data.progress} todayIso={todayIso} />
+    <JobProgressDashboard
+      key={ctx.data.examId}
+      progress={ctx.data.progress}
+      todayIso={todayIso}
+    />
   );
 }
 

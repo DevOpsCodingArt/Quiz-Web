@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
+  AdminJobAccessRequestRow,
   AdminProfileChangeRequestRow,
   AdminUserListRow,
   StaffExamRow,
@@ -11,6 +12,7 @@ import type {
 import { Button } from "@/components/ui/Button";
 import { JaaliEmptyState } from "@/components/ui/JaaliEmptyState";
 import { ProfileChangeRequestsPanel } from "@/components/admin/ProfileChangeRequestsPanel";
+import { JobAccessRequestsPanel } from "@/components/admin/JobAccessRequestsPanel";
 import { CreateUserModal } from "@/components/admin/CreateUserModal";
 import {
   ManageUserAccessModal,
@@ -29,6 +31,9 @@ interface AdminUsersDirectoryProps {
   initialChangeRequests?: AdminProfileChangeRequestRow[];
   initialChangeRequestsTotal?: number;
   initialPendingChanges?: number;
+  initialJobRequests?: AdminJobAccessRequestRow[];
+  initialJobRequestsTotal?: number;
+  initialPendingJobRequests?: number;
 }
 
 const PAGE_SIZE = 25;
@@ -41,9 +46,17 @@ export function AdminUsersDirectory({
   initialChangeRequests = [],
   initialChangeRequestsTotal = 0,
   initialPendingChanges = 0,
+  initialJobRequests = [],
+  initialJobRequestsTotal = 0,
+  initialPendingJobRequests = 0,
 }: AdminUsersDirectoryProps) {
-  const [activeTab, setActiveTab] = useState<"users" | "requests">("users");
+  const [activeTab, setActiveTab] = useState<
+    "users" | "job_requests" | "requests"
+  >("users");
   const [pendingChanges, setPendingChanges] = useState(initialPendingChanges);
+  const [pendingJobRequests, setPendingJobRequests] = useState(
+    initialPendingJobRequests
+  );
   const [notifyTarget, setNotifyTarget] = useState<QuickNotifyTarget | null>(
     null
   );
@@ -153,7 +166,9 @@ export function AdminUsersDirectory({
               ? loading
                 ? "Querying..."
                 : `${total} accounts`
-              : `${pendingChanges} pending`}
+              : activeTab === "job_requests"
+                ? `${pendingJobRequests} pending`
+                : `${pendingChanges} pending`}
           </span>
         </div>
       </div>
@@ -170,6 +185,22 @@ export function AdminUsersDirectory({
             }`}
           >
             All Accounts ({total})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("job_requests")}
+            className={`px-4 py-2 text-ui font-ui font-semibold border-b-2 cursor-pointer flex items-center gap-2 ${
+              activeTab === "job_requests"
+                ? "border-turmeric text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            <span>Job Access Requests</span>
+            {pendingJobRequests > 0 && (
+              <span className="px-2 py-0.5 rounded-xs border border-turmeric-border bg-turmeric-tint text-turmeric-ink text-caption font-mono">
+                {pendingJobRequests}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -190,7 +221,24 @@ export function AdminUsersDirectory({
         </div>
       )}
 
-      {activeTab === "requests" && canNotify ? (
+      {activeTab === "job_requests" && canNotify ? (
+        <JobAccessRequestsPanel
+          initialItems={initialJobRequests}
+          initialTotal={initialJobRequestsTotal}
+          initialPendingCount={initialPendingJobRequests}
+          onPendingCountChange={setPendingJobRequests}
+          onResolved={() =>
+            void loadUsers({
+              q: query.trim(),
+              exam: examId,
+              st: status,
+              paid: paidOnly,
+              sort: sortBy,
+              p: page,
+            })
+          }
+        />
+      ) : activeTab === "requests" && canNotify ? (
         <ProfileChangeRequestsPanel
           initialRequests={initialChangeRequests}
           initialTotal={initialChangeRequestsTotal}

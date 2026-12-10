@@ -72,34 +72,36 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (isAdminRoute) {
-    if (!user) {
-      return new NextResponse("Not Found", { status: 404 });
-    }
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, status")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (
-      !profile ||
-      profile.status !== "active" ||
-      !STAFF_ROLES.has(profile.role)
-    ) {
-      return new NextResponse("Not Found", { status: 404 });
+  if (!isAdminRoute) {
+    // Fast local JWKS JWT validation avoids a duplicate GoTrue roundtrip on every candidate navigation;
+    // Server Components still perform authoritative DB verification via getCurrentAccount().
+    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims();
+    if (claimsErr || !claimsData?.claims?.sub) {
+      return redirectToLogin(request, pathname);
     }
     return response;
   }
 
-  if (!user) {
-    return redirectToLogin(request, pathname);
-  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
+  if (!user) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (
+    !profile ||
+    profile.status !== "active" ||
+    !STAFF_ROLES.has(profile.role)
+  ) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
   return response;
 }
 

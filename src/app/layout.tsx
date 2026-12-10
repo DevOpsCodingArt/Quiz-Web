@@ -13,9 +13,10 @@ export const metadata: Metadata = {
 // Runs synchronously before first paint to prevent Kaghaz <-> Lalten flash
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("tayyari-theme");if(t==="kaghaz"||t==="lalten"){var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t==="lalten"?"dark":"light";}}catch(e){}})();`;
 
-// Core Latin UI/reading fonts; Urdu Gulzar loads asynchronously after paint so English routes never block on Nastaliq glyphs.
+// Core Latin UI/reading fonts with display=optional to eliminate mid-paint FOUT text flicker;
+// Urdu Gulzar loads only asynchronously after paint.
 const CORE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..700&family=Literata:opsz,wght@7..72,400..600&family=Martian+Mono:wdth,wght@87.5..112.5,500..700&family=Rozha+One&display=swap";
+  "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..700&family=Literata:opsz,wght@7..72,400..600&family=Martian+Mono:wdth,wght@87.5..112.5,500..700&family=Rozha+One&display=optional";
 
 const URDU_FONT_DEFER_SCRIPT = `(function(){try{var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Gulzar&display=swap";document.head.appendChild(l);}catch(e){}})();`;
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getStaffCatalog, requireAdminAccess } from "@/lib/data/admin";
 import type {
+  AdminJobAccessRequestsPayload,
   AdminProfileChangeRequestsPayload,
   AdminUserListRow,
 } from "@/lib/types/admin";
@@ -14,7 +15,7 @@ async function AdminUsersContent() {
   });
 
   const supabase = await createSupabaseServerClient();
-  const [usersRes, catalog, changeReqsRes] = await Promise.all([
+  const [usersRes, catalog, changeReqsRes, jobReqsRes] = await Promise.all([
     supabase
       ? supabase.rpc("admin_list_users", {
           p_query: "",
@@ -38,6 +39,14 @@ async function AdminUsersContent() {
           p_offset: 0,
         })
       : Promise.resolve({ data: null, error: null }),
+    supabase && whoami.is_superadmin
+      ? supabase.rpc("admin_list_job_access_requests", {
+          p_status: "pending",
+          p_exam_id: null,
+          p_limit: 50,
+          p_offset: 0,
+        })
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const payload = (usersRes.data ?? {}) as {
@@ -46,6 +55,9 @@ async function AdminUsersContent() {
   };
   const changePayload = (changeReqsRes.data ?? {}) as Partial<
     AdminProfileChangeRequestsPayload
+  >;
+  const jobReqPayload = (jobReqsRes.data ?? {}) as Partial<
+    AdminJobAccessRequestsPayload
   >;
 
   return (
@@ -59,6 +71,11 @@ async function AdminUsersContent() {
       }
       initialChangeRequestsTotal={changePayload.total ?? 0}
       initialPendingChanges={changePayload.pending_count ?? 0}
+      initialJobRequests={
+        Array.isArray(jobReqPayload.items) ? jobReqPayload.items : []
+      }
+      initialJobRequestsTotal={jobReqPayload.total ?? 0}
+      initialPendingJobRequests={jobReqPayload.pending_count ?? 0}
     />
   );
 }

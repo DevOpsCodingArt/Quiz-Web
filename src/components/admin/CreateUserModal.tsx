@@ -49,19 +49,14 @@ export function CreateUserModal({
     "candidate"
   );
 
-  const firstPublished = exams.find((e) => e.is_published);
-  const [enrollIds, setEnrollIds] = useState<number[]>(
-    firstPublished ? [firstPublished.id] : []
-  );
+  const [enrollIds, setEnrollIds] = useState<number[]>([]);
   const [accessMode, setAccessMode] = useState<
-    "free_standard" | "free_full_access" | "paid_pass"
-  >("free_standard");
+    "no_jobs" | "free_full_access" | "paid_pass"
+  >("no_jobs");
   const [accessScope, setAccessScope] = useState<"all_access" | "jobs">(
-    "all_access"
+    "jobs"
   );
-  const [accessExamIds, setAccessExamIds] = useState<number[]>(
-    firstPublished ? [firstPublished.id] : []
-  );
+  const [accessExamIds, setAccessExamIds] = useState<number[]>([]);
   const [validDays, setValidDays] = useState<number>(90);
   const [amountPkr, setAmountPkr] = useState<number>(1000);
   const [paymentRef, setPaymentRef] = useState("");
@@ -86,10 +81,10 @@ export function CreateUserModal({
     setPhone("");
     setCity("Lahore");
     setRole("candidate");
-    setEnrollIds(firstPublished ? [firstPublished.id] : []);
-    setAccessMode("free_standard");
-    setAccessScope("all_access");
-    setAccessExamIds(firstPublished ? [firstPublished.id] : []);
+    setEnrollIds([]);
+    setAccessMode("no_jobs");
+    setAccessScope("jobs");
+    setAccessExamIds([]);
     setValidDays(90);
     setAmountPkr(1000);
     setPaymentRef("");
@@ -113,11 +108,11 @@ export function CreateUserModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (
-      accessMode !== "free_standard" &&
+      accessMode !== "no_jobs" &&
       accessScope === "jobs" &&
       accessExamIds.length === 0
     ) {
-      setError("Select at least one published job track for Specific Job(s) access.");
+      setError("Select at least one published job track, or choose 'No Job Access Yet'.");
       return;
     }
     setError(null);
@@ -134,10 +129,20 @@ export function CreateUserModal({
           phone: phone.trim(),
           city: city.trim() || "Lahore",
           role,
-          enroll_exam_ids: enrollIds,
+          enroll_exam_ids:
+            accessMode === "no_jobs"
+              ? []
+              : accessScope === "jobs"
+                ? accessExamIds
+                : enrollIds,
           access_mode: accessMode,
           access_scope: accessScope,
-          access_exam_ids: accessScope === "jobs" ? accessExamIds : enrollIds,
+          access_exam_ids:
+            accessMode === "no_jobs"
+              ? []
+              : accessScope === "jobs"
+                ? accessExamIds
+                : [],
           valid_days: validDays,
           amount_pkr: accessMode === "paid_pass" ? amountPkr : 0,
           payment_ref: paymentRef.trim(),
@@ -193,7 +198,7 @@ export function CreateUserModal({
         }
       }}
       title="Create User & Assign Access"
-      description="Create an immediately active account and set Free Tier, Complimentary Free Full Access, or Paid Pass permissions."
+      description="Create an account with 0 jobs (request-only) or immediately grant specific Paid / Complimentary job access."
       maxWidthClass="max-w-2xl"
     >
       {createdCreds ? (
@@ -362,60 +367,27 @@ export function CreateUserModal({
             </div>
           </div>
 
-          {exams.length > 0 && (
-            <div className="space-y-1.5 pt-2 border-t border-rule">
-              <span className="block text-caption font-semibold uppercase text-ink-soft">
-                Pre-Enroll in Job Tracks
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {exams.map((ex) => {
-                  const checked = enrollIds.includes(ex.id);
-                  return (
-                    <button
-                      key={ex.id}
-                      type="button"
-                      disabled={!ex.is_published}
-                      title={!ex.is_published ? "Publish job before enrolling candidates" : undefined}
-                      onClick={() => toggleId(enrollIds, setEnrollIds, ex.id)}
-                      className={`px-2.5 py-1 rounded-sm border text-caption font-mono transition-colors ${
-                        !ex.is_published
-                          ? "border-rule bg-paper text-ink-muted opacity-50 cursor-not-allowed"
-                          : checked
-                            ? "border-lapis bg-lapis-tint text-lapis font-semibold cursor-pointer"
-                            : "border-rule bg-sunk text-ink-soft hover:text-ink cursor-pointer"
-                      }`}
-                    >
-                      {checked ? "✓ " : ""}
-                      {ex.short_title}
-                      {!ex.is_published ? " [Draft]" : ""}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           <div className="space-y-2.5 pt-2 border-t border-rule">
             <span className="block text-caption font-semibold uppercase text-ink-soft">
-              Access &amp; Entitlement Level
+              Job RBAC &amp; Initial Access
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {(
                 [
                   {
-                    k: "free_standard",
-                    t: "Free Standard Tier",
-                    d: "Default free trial limits + open 0-PKR jobs.",
-                  },
-                  {
-                    k: "free_full_access",
-                    t: "Free Full Access",
-                    d: "Complimentary PKR 0 unlimited unlock.",
+                    k: "no_jobs",
+                    t: "No Job Access Yet",
+                    d: "0 jobs unlocked. Candidate can request jobs after login.",
                   },
                   {
                     k: "paid_pass",
-                    t: "Paid Pass",
-                    d: "Records paid PKR fee & unlocks full mocks.",
+                    t: "Paid Job Access",
+                    d: "Records paid PKR fee & unlocks chosen job(s).",
+                  },
+                  {
+                    k: "free_full_access",
+                    t: "Free Grant / Comp",
+                    d: "Complimentary PKR 0 unlock for chosen job(s).",
                   },
                 ] as const
               ).map((opt) => (
@@ -437,21 +409,10 @@ export function CreateUserModal({
               ))}
             </div>
 
-            {accessMode !== "free_standard" && (
+            {accessMode !== "no_jobs" && (
               <div className="p-3 rounded-sm border border-rule bg-sunk space-y-3">
                 <div className="flex flex-wrap gap-2 items-center justify-between">
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAccessScope("all_access")}
-                      className={`px-2.5 py-1 rounded-sm border text-caption font-ui cursor-pointer ${
-                        accessScope === "all_access"
-                          ? "border-lapis bg-lapis text-on-lapis"
-                          : "border-rule bg-paper text-ink-soft"
-                      }`}
-                    >
-                      All Jobs (All-Access)
-                    </button>
                     <button
                       type="button"
                       onClick={() => setAccessScope("jobs")}
@@ -462,6 +423,17 @@ export function CreateUserModal({
                       }`}
                     >
                       Specific Job(s)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAccessScope("all_access")}
+                      className={`px-2.5 py-1 rounded-sm border text-caption font-ui cursor-pointer ${
+                        accessScope === "all_access"
+                          ? "border-lapis bg-lapis text-on-lapis"
+                          : "border-rule bg-paper text-ink-soft"
+                      }`}
+                    >
+                      All Jobs (All-Access)
                     </button>
                   </div>
 

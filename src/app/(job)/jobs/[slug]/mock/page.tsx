@@ -27,10 +27,10 @@ async function MockLobbyContent({ params }: MockLobbyPageProps) {
 
   if (res.status === "not_found") notFound();
   if (res.status === "not_enrolled") {
-    redirect(`/my-jobs?enroll=${encodeURIComponent(slug)}`);
+    redirect(`/my-jobs?request=${encodeURIComponent(slug)}`);
   }
 
-  return <MockLobbyWorkspace lobby={res.data} />;
+  return <MockLobbyWorkspace key={res.data.progress.job.exam_id} lobby={res.data} />;
 }
 
 export default function JobMockLobbyPage({ params }: MockLobbyPageProps) {

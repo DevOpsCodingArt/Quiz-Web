@@ -29,14 +29,22 @@ export function PinnedNoticeBanner({
     function onNotifUpdated(e: Event) {
       const custom = e as CustomEvent<MyNotificationsPayload>;
       if (custom.detail && Array.isArray(custom.detail.pinned_banners)) {
-        setLiveBanners(custom.detail.pinned_banners);
-        setActiveIdx(0);
+        const incoming = custom.detail.pinned_banners;
+        setLiveBanners((prev) => {
+          const currentList = prev ?? initialBanners;
+          const same =
+            currentList.length === incoming.length &&
+            currentList.every((b, idx) => b.uid === incoming[idx]?.uid);
+          if (same) return prev;
+          setActiveIdx(0);
+          return incoming;
+        });
       }
     }
     window.addEventListener("tayyari:notif-updated", onNotifUpdated);
     return () =>
       window.removeEventListener("tayyari:notif-updated", onNotifUpdated);
-  }, []);
+  }, [initialBanners]);
 
   const banners = (liveBanners ?? initialBanners).filter(
     (b) => !readUids.includes(b.uid)

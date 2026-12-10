@@ -18,10 +18,9 @@ interface NotificationPopoverProps {
   initialFeed?: MyNotificationsPayload | null;
 }
 
-const SYNC_COOLDOWN_MS = 60_000;
+const SYNC_COOLDOWN_MS = 90_000;
 
 export function NotificationPopover({
-  userId,
   initialFeed = null,
 }: NotificationPopoverProps) {
   const [open, setOpen] = useState(false);
@@ -78,7 +77,8 @@ export function NotificationPopover({
     [broadcastUpdate]
   );
 
-  // Initial load + throttled visibility/focus fallback + cross-component sync event
+  // Scale-safe notification sync: SSR initial feed + visibility-gated 90s sync + instant refresh on user events.
+  // Avoids opening 2 persistent Realtime WebSocket channels per tab (which exhausts connection limits at high user concurrency).
   useEffect(() => {
     if (initialFeed) {
       lastSyncRef.current = Date.now();
@@ -109,66 +109,6 @@ export function NotificationPopover({
       window.removeEventListener("tayyari:notif-refresh", onExternalRefresh);
     };
   }, [initialFeed, refreshFeed]);
-
-  // Instant Supabase Realtime Broadcast subscription (`notif:user:<uid>` + `notif:all`)
-  useEffect(() => {
-    let active = true;
-    const supabase = createSupabaseBrowserClient();
-    let userChannel: ReturnType<typeof supabase.channel> | null = null;
-    let globalChannel: ReturnType<typeof supabase.channel> | null = null;
-    let globalJitterTimer: ReturnType<typeof setTimeout> | null = null;
-
-    async function connectRealtime() {
-      try {
-        let resolvedUid = userId;
-        if (!resolvedUid) {
-          const {
-            data: { user },
-          } = await supabase.auth.getUser();
-          resolvedUid = user?.id;
-        }
-        if (!active || !resolvedUid) return;
-
-        await supabase.realtime.setAuth();
-        if (!active) return;
-
-        userChannel = supabase
-          .channel(`notif:user:${resolvedUid}`, {
-            config: { private: true },
-          })
-          .on("broadcast", { event: "*" }, () => {
-            void refreshFeed(true);
-          })
-          .subscribe();
-
-        globalChannel = supabase
-          .channel("notif:all", {
-            config: { private: true },
-          })
-          .on("broadcast", { event: "*" }, () => {
-            // Spread all-user broadcast refetches across 0–4s to avoid DB thundering herd
-            if (globalJitterTimer) return;
-            const jitterMs = Math.floor(Math.random() * 4000);
-            globalJitterTimer = setTimeout(() => {
-              globalJitterTimer = null;
-              if (active) void refreshFeed(true);
-            }, jitterMs);
-          })
-          .subscribe();
-      } catch {
-        // Non-blocking: focus/visibility fallback handles delivery cleanly
-      }
-    }
-
-    void connectRealtime();
-
-    return () => {
-      active = false;
-      if (globalJitterTimer) clearTimeout(globalJitterTimer);
-      if (userChannel) void supabase.removeChannel(userChannel);
-      if (globalChannel) void supabase.removeChannel(globalChannel);
-    };
-  }, [userId, refreshFeed]);
 
   // Close popover on click-outside / Escape
   useEffect(() => {

@@ -150,3 +150,43 @@ test("migration 0024 enforces REST INSERT revokes, IP hardening, and quota locks
   assert.match(sql, /idx_ump_mcq_id/i);
   assert.match(sql, /idx_session_items_mcq_id/i);
 });
+
+test("migration 0026 enforces strict job RBAC, session re-auth, access requests, and scale optimizations", () => {
+  const sql = fs.readFileSync(
+    path.resolve("db/migrations/0026_strict_job_rbac_and_scale.sql"),
+    "utf8"
+  );
+  assert.match(sql, /access_policy text NOT NULL DEFAULT 'approval_required'/i);
+  assert.match(sql, /REVOKE UPDATE \(status\) ON public\.user_exam_enrollments FROM authenticated/i);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.job_access_requests/i);
+  assert.match(sql, /job_access_required/i);
+  assert.match(sql, /job_access_revoked/i);
+  assert.match(sql, /private\.apply_answer_stats_delta/i);
+  assert.match(sql, /idx_entitlements_user_exam_active/i);
+  assert.match(sql, /subject_does_not_belong_to_exam/i);
+});
+
+test("job-scoped pages key client workspaces by examId and users/create never escalates empty jobs to all_access", () => {
+  for (const rel of [
+    "src/app/(job)/jobs/[slug]/home/page.tsx",
+    "src/app/(job)/jobs/[slug]/prepare/page.tsx",
+    "src/app/(job)/jobs/[slug]/mock/page.tsx",
+    "src/app/(job)/jobs/[slug]/bank/page.tsx",
+    "src/app/(job)/jobs/[slug]/progress/page.tsx",
+  ]) {
+    const src = fs.readFileSync(path.resolve(rel), "utf8");
+    assert.match(src, /key=\{[^}]*exam/i, `missing examId key in ${rel}`);
+    assert.match(src, /\/my-jobs\?request=/i, `missing ?request= redirect in ${rel}`);
+  }
+
+  const createRoute = fs.readFileSync(
+    path.resolve("src/app/api/admin/users/create/route.ts"),
+    "utf8"
+  );
+  assert.match(createRoute, /validatePassword/);
+  assert.match(createRoute, /"no_jobs"/);
+  assert.doesNotMatch(
+    createRoute,
+    /access_scope === "jobs" && accessExamIds\.length > 0\s*\?\s*"jobs"\s*:\s*"all_access"/
+  );
+});

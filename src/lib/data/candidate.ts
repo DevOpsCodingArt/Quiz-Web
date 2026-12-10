@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   CatalogJobOption,
+  CatalogJobStatusItem,
   JobAnnouncementItem,
   JobProgressPayload,
   MyJobSummary,
@@ -21,6 +22,22 @@ export const getMyJobsList = cache(async (): Promise<MyJobSummary[]> => {
   if (error || !Array.isArray(data)) return [];
   return data as MyJobSummary[];
 });
+
+export const getMyJobCatalogStatus = cache(
+  async (): Promise<CatalogJobStatusItem[]> => {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return [];
+
+    const { data, error } = await supabase.rpc("get_my_job_catalog_status");
+    if (error || !Array.isArray(data)) return [];
+    return (data as Array<Record<string, unknown>>).map((row) => ({
+      ...(row as unknown as CatalogJobStatusItem),
+      negative_marking_penalty: Number(row.negative_marking_penalty ?? 0),
+      access_price_pkr: Number(row.access_price_pkr ?? 0),
+      theme_accent: toAccent(String(row.theme_accent ?? "")),
+    }));
+  }
+);
 
 export const getPublishedCatalogJobs = cache(
   async (): Promise<CatalogJobOption[]> => {

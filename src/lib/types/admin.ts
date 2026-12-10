@@ -256,6 +256,7 @@ export interface StaffExamRow {
   contract_duration?: string;
   apply_url?: string;
   access_price_pkr?: number;
+  access_policy?: "approval_required" | "open_free";
   official_test_date: string | null;
   is_published: boolean;
   display_order: number;
@@ -340,4 +341,39 @@ export interface AdminProfileChangeRequestsPayload {
   limit: number;
   offset: number;
   requests: AdminProfileChangeRequestRow[];
+}
+
+export type JobAccessRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "cancelled";
+
+export interface AdminJobAccessRequestRow {
+  id: number;
+  user_id: string;
+  username: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  exam_id: number;
+  exam_slug: string;
+  exam_title: string;
+  exam_short_title: string;
+  exam_price_pkr: number;
+  status: JobAccessRequestStatus;
+  payment_method: string;
+  payment_ref: string;
+  amount_pkr: number;
+  candidate_note: string;
+  admin_note: string;
+  reviewed_at: string | null;
+  entitlement_id: number | null;
+  created_at: string;
+}
+
+export interface AdminJobAccessRequestsPayload {
+  pending_count: number;
+  total: number;
+  items: AdminJobAccessRequestRow[];
 }
