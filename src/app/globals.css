@@ -11,7 +11,7 @@
    1. Theme-Invariant Tokens (Typography Scale, Geometry, Motion, Z-Index)
    -------------------------------------------------------------------------- */
 :root {
-  /* Font Family Stacks (loaded via Google Fonts stylesheet in layout.tsx) */
+  /* Font Family Stacks (loaded via Google Fonts in layout.tsx; Urdu Gulzar deferred) */
   --font-rozha: "Rozha One";
   --font-literata: "Literata";
   --font-atkinson: "Atkinson Hyperlegible Next";

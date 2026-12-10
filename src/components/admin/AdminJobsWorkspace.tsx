@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { revalidatePublicCatalog } from "@/lib/admin/revalidate";
 import type { StaffAgencyRow, StaffExamRow } from "@/lib/types/admin";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
@@ -118,6 +119,7 @@ export function AdminJobsWorkspace({
       });
       if (rpcErr) throw new Error(rpcErr.message);
 
+      revalidatePublicCatalog(cleanSlug);
       setCreateOpen(false);
       resetForm();
       router.push(`/admin/jobs/${cleanSlug}?tab=subjects`);

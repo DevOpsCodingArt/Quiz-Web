@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sanitizeNextPath } from "@/lib/security/urls";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const rawNext = searchParams.get("next") ?? "/";
-  const safeNext =
-    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  const safeNext = sanitizeNextPath(searchParams.get("next"));
 
   if (code) {
     const supabase = await createSupabaseServerClient();
@@ -14,16 +13,11 @@ export async function GET(request: Request) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
         try {
-          const reqIp =
-            request.headers.get("cf-connecting-ip") ||
-            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-            request.headers.get("x-real-ip") ||
-            "";
           await supabase.rpc("log_user_activity", {
             p_event_type: "login",
             p_exam_id: null,
             p_path: safeNext,
-            p_metadata: { method: "callback", ...(reqIp ? { ip: reqIp } : {}) },
+            p_metadata: { method: "callback" },
           });
         } catch {
           // Non-blocking

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   AdminCampaignsPayload,
@@ -25,33 +26,37 @@ const EMPTY_ADMIN_CAMPAIGNS: AdminCampaignsPayload = {
   campaigns: [],
 };
 
-export async function getMyNotificationsServer(
-  limit = 20,
-  offset = 0,
-  filter = "all"
-): Promise<MyNotificationsPayload> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return EMPTY_FEED;
+export const getMyNotificationsServer = cache(
+  async (
+    limit = 20,
+    offset = 0,
+    filter = "all"
+  ): Promise<MyNotificationsPayload> => {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return EMPTY_FEED;
 
-  const { data, error } = await supabase.rpc("get_my_notifications", {
-    p_limit: limit,
-    p_offset: offset,
-    p_filter: filter,
-  });
+    const { data, error } = await supabase.rpc("get_my_notifications", {
+      p_limit: limit,
+      p_offset: offset,
+      p_filter: filter,
+    });
 
-  if (error || !data || typeof data !== "object") {
-    return EMPTY_FEED;
+    if (error || !data || typeof data !== "object") {
+      return EMPTY_FEED;
+    }
+
+    const raw = data as Partial<MyNotificationsPayload>;
+    return {
+      unread_count: Number(raw.unread_count ?? 0),
+      total: Number(raw.total ?? 0),
+      has_more: Boolean(raw.has_more),
+      pinned_banners: Array.isArray(raw.pinned_banners)
+        ? raw.pinned_banners
+        : [],
+      items: Array.isArray(raw.items) ? raw.items : [],
+    };
   }
-
-  const raw = data as Partial<MyNotificationsPayload>;
-  return {
-    unread_count: Number(raw.unread_count ?? 0),
-    total: Number(raw.total ?? 0),
-    has_more: Boolean(raw.has_more),
-    pinned_banners: Array.isArray(raw.pinned_banners) ? raw.pinned_banners : [],
-    items: Array.isArray(raw.items) ? raw.items : [],
-  };
-}
+);
 
 export async function getAdminNotificationCampaignsServer(
   limit = 30,

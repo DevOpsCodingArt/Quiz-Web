@@ -1,23 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const CANDIDATE_PROTECTED_PREFIXES = [
-  "/my-jobs",
-  "/history",
-  "/profile",
-  "/dashboard",
-  "/prepare",
-  "/mock",
-];
-
-const JOB_SCOPED_CANDIDATE_RE =
-  /^\/jobs\/[^/]+\/(home|prepare|mock|progress|bank)(\/|$)/;
+import {
+  isAdminPath,
+  isCandidateProtectedPath,
+  isSignupPath,
+} from "@/lib/security/route-guard";
 
 const STAFF_ROLES = new Set(["superadmin", "moderator", "support"]);
-
-function isPathOrChild(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
 
 function hasSupabaseAuthCookie(request: NextRequest): boolean {
   return request.cookies
@@ -35,16 +24,12 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Sign-up page is intentionally disabled; redirect any direct hit to /login
-  if (isPathOrChild(pathname, "/signup")) {
+  if (isSignupPath(pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  const isAdminRoute =
-    isPathOrChild(pathname, "/admin") || isPathOrChild(pathname, "/api/admin");
-  const isCandidateProtected =
-    CANDIDATE_PROTECTED_PREFIXES.some((prefix) =>
-      isPathOrChild(pathname, prefix)
-    ) || JOB_SCOPED_CANDIDATE_RE.test(pathname);
+  const isAdminRoute = isAdminPath(pathname);
+  const isCandidateProtected = isCandidateProtectedPath(pathname);
 
   // Skip Supabase Auth network roundtrips on public routes and anonymous requests
   if (!isAdminRoute && !isCandidateProtected) {
@@ -65,7 +50,9 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !anonKey) {
-    return response;
+    return isAdminRoute
+      ? new NextResponse("Not Found", { status: 404 })
+      : new NextResponse("Service Unavailable", { status: 503 });
   }
 
   const supabase = createServerClient(url, anonKey, {

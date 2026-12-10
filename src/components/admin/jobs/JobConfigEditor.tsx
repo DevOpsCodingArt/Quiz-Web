@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { revalidatePublicCatalog } from "@/lib/admin/revalidate";
 import type { StaffAgencyRow, StaffExamRow } from "@/lib/types/admin";
 import { Button } from "@/components/ui/Button";
 
@@ -91,6 +92,8 @@ export function JobConfigEditor({
       if (rpcErr) throw new Error(rpcErr.message);
 
       if (cleanSlug !== exam.slug) {
+        revalidatePublicCatalog(exam.slug);
+        revalidatePublicCatalog(cleanSlug);
         router.push(`/admin/jobs/${cleanSlug}?tab=config`);
       } else {
         setNotice("Job configuration, pricing & publish state saved.");

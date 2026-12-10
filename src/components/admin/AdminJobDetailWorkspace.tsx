@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { revalidatePublicCatalog } from "@/lib/admin/revalidate";
 import type {
   AdminJobAnalyticsPayload,
   AdminWhoAmI,
@@ -62,6 +63,11 @@ export function AdminJobDetailWorkspace({
 
   const isContract = exam.employment_type === "contract";
   const pricePkr = Number(exam.access_price_pkr ?? 0);
+
+  function handleStudioRefresh() {
+    revalidatePublicCatalog(exam.slug);
+    router.refresh();
+  }
 
   return (
     <div className="space-y-6 text-admin">
@@ -167,7 +173,7 @@ export function AdminJobDetailWorkspace({
         <JobSubjectsEditor
           examId={exam.id}
           subjects={exam.subjects}
-          onRefresh={() => router.refresh()}
+          onRefresh={handleStudioRefresh}
           onOpenMcqsForSubject={(subjId) => {
             setMcqSubjectFilter(subjId);
             setTab("mcqs");
@@ -176,7 +182,7 @@ export function AdminJobDetailWorkspace({
       )}
 
       {tab === "syllabus" && (
-        <JobSyllabusEditor exam={exam} onRefresh={() => router.refresh()} />
+        <JobSyllabusEditor exam={exam} onRefresh={handleStudioRefresh} />
       )}
 
       {tab === "mcqs" && (
@@ -187,7 +193,7 @@ export function AdminJobDetailWorkspace({
           initialTotal={initialMcqsTotal}
           subjectFilter={mcqSubjectFilter}
           onSubjectFilterChange={setMcqSubjectFilter}
-          onCatalogChange={() => router.refresh()}
+          onCatalogChange={handleStudioRefresh}
           onGoToSubjects={() => setTab("subjects")}
         />
       )}
@@ -196,7 +202,7 @@ export function AdminJobDetailWorkspace({
         <JobConfigEditor
           exam={exam}
           agencies={agencies}
-          onRefresh={() => router.refresh()}
+          onRefresh={handleStudioRefresh}
         />
       )}
 
@@ -204,7 +210,7 @@ export function AdminJobDetailWorkspace({
         <JobNoticesAndAnalytics
           exam={exam}
           analytics={analytics}
-          onRefresh={() => router.refresh()}
+          onRefresh={handleStudioRefresh}
         />
       )}
     </div>

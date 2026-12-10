@@ -116,6 +116,7 @@ export function NotificationPopover({
     const supabase = createSupabaseBrowserClient();
     let userChannel: ReturnType<typeof supabase.channel> | null = null;
     let globalChannel: ReturnType<typeof supabase.channel> | null = null;
+    let globalJitterTimer: ReturnType<typeof setTimeout> | null = null;
 
     async function connectRealtime() {
       try {
@@ -145,7 +146,13 @@ export function NotificationPopover({
             config: { private: true },
           })
           .on("broadcast", { event: "*" }, () => {
-            void refreshFeed(true);
+            // Spread all-user broadcast refetches across 0–4s to avoid DB thundering herd
+            if (globalJitterTimer) return;
+            const jitterMs = Math.floor(Math.random() * 4000);
+            globalJitterTimer = setTimeout(() => {
+              globalJitterTimer = null;
+              if (active) void refreshFeed(true);
+            }, jitterMs);
           })
           .subscribe();
       } catch {
@@ -157,6 +164,7 @@ export function NotificationPopover({
 
     return () => {
       active = false;
+      if (globalJitterTimer) clearTimeout(globalJitterTimer);
       if (userChannel) void supabase.removeChannel(userChannel);
       if (globalChannel) void supabase.removeChannel(globalChannel);
     };

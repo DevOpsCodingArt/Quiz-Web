@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { revalidatePublicCatalog } from "@/lib/admin/revalidate";
 import type { StaffSubjectRow } from "@/lib/types/admin";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
@@ -129,6 +130,7 @@ function McqEditorForm({
         },
       });
       if (saveError) throw new Error(saveError.message);
+      revalidatePublicCatalog();
       onSaved(mcqId ? `Updated MCQ #${mcqId}.` : "Created new MCQ.");
       onClose();
     } catch (err) {

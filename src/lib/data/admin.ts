@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
@@ -6,14 +7,14 @@ import type {
   StaffExamRow,
 } from "@/lib/types/admin";
 
-async function getAdminWhoAmI(): Promise<AdminWhoAmI | null> {
+const getAdminWhoAmI = cache(async (): Promise<AdminWhoAmI | null> => {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
 
   const { data, error } = await supabase.rpc("admin_whoami");
   if (error || !data) return null;
   return data as AdminWhoAmI;
-}
+});
 
 export async function requireAdminAccess(options?: {
   requireSuperadmin?: boolean;
@@ -45,22 +46,24 @@ export async function requireAdminAccess(options?: {
   return whoami;
 }
 
-export async function getStaffCatalog(): Promise<{
-  agencies: StaffAgencyRow[];
-  exams: StaffExamRow[];
-}> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { agencies: [], exams: [] };
+export const getStaffCatalog = cache(
+  async (): Promise<{
+    agencies: StaffAgencyRow[];
+    exams: StaffExamRow[];
+  }> => {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return { agencies: [], exams: [] };
 
-  const { data, error } = await supabase.rpc("staff_list_exams_and_subjects");
-  if (error || !data) return { agencies: [], exams: [] };
+    const { data, error } = await supabase.rpc("staff_list_exams_and_subjects");
+    if (error || !data) return { agencies: [], exams: [] };
 
-  const payload = data as {
-    agencies?: StaffAgencyRow[];
-    exams?: StaffExamRow[];
-  };
-  return {
-    agencies: Array.isArray(payload.agencies) ? payload.agencies : [],
-    exams: Array.isArray(payload.exams) ? payload.exams : [],
-  };
-}
+    const payload = data as {
+      agencies?: StaffAgencyRow[];
+      exams?: StaffExamRow[];
+    };
+    return {
+      agencies: Array.isArray(payload.agencies) ? payload.agencies : [],
+      exams: Array.isArray(payload.exams) ? payload.exams : [],
+    };
+  }
+);
