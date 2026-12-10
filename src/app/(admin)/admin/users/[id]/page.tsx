@@ -59,7 +59,7 @@ export default function AdminUser360Page({ params }: AdminUser360PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="space-y-4 animate-pulse">
+        <div className="space-y-4">
           <div className="h-28 rounded-md bg-sheet border border-rule" />
           <div className="h-96 rounded-md bg-sheet border border-rule" />
         </div>

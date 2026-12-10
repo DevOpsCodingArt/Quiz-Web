@@ -28,6 +28,7 @@ export interface PlatformOverviewPayload {
     active_free_grants?: number;
     revenue_total_pkr: number;
     open_mcq_reports: number;
+    pending_job_requests?: number;
   };
   jobs: Array<{
     exam_id: number;
@@ -37,6 +38,7 @@ export interface PlatformOverviewPayload {
     is_published: boolean;
     employment_type?: "permanent" | "contract";
     access_price_pkr?: number;
+    access_policy?: "approval_required" | "open_free";
     total_mcqs: number;
     enrolled_active: number;
     active_7d_users: number;

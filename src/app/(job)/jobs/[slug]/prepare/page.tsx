@@ -17,7 +17,7 @@ const VALID_POOLS = new Set<PoolMode>(["mix", "unseen", "wrong", "revision"]);
 
 function PrepareSlipSkeleton() {
   return (
-    <div className="max-w-narrow space-y-5 animate-pulse">
+    <div className="max-w-narrow space-y-5">
       <div className="h-14 w-72 rounded-sm bg-sheet border border-rule" />
       <div className="h-96 rounded-md bg-sheet border border-rule" />
     </div>

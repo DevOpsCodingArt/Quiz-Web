@@ -37,7 +37,7 @@ export default function AdminReportsPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-80 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="h-80 rounded-md bg-sheet border border-rule" />
       }
     >
       <AdminReportsContent />

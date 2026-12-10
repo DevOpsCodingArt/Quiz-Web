@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BRAND } from "@/lib/brand";
+import { getCurrentAccount, isStaffRole } from "@/lib/auth/session";
+import { sanitizeNextPath } from "@/lib/security/urls";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { LoginCard } from "@/components/auth/LoginCard";
 
@@ -15,7 +18,26 @@ interface LoginPageProps {
 }
 
 async function LoginCardWithParams({ searchParams }: LoginPageProps) {
-  const params = await searchParams;
+  const [params, account] = await Promise.all([
+    searchParams,
+    getCurrentAccount(),
+  ]);
+
+  if (account) {
+    const safeNext = params.next ? sanitizeNextPath(params.next) : null;
+    if (safeNext && safeNext !== "/" && !safeNext.startsWith("/login")) {
+      redirect(safeNext);
+    }
+    if (isStaffRole(account.role)) {
+      redirect("/admin");
+    }
+    redirect(
+      params.job
+        ? `/my-jobs?request=${encodeURIComponent(params.job)}`
+        : "/my-jobs"
+    );
+  }
+
   return (
     <LoginCard selectedJobSlug={params.job} redirectTo={params.next} />
   );

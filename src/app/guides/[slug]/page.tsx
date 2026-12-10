@@ -90,7 +90,7 @@ export default function GuideArticlePage({ params }: GuideArticlePageProps) {
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-reading px-4 py-12">
-            <div className="h-96 rounded-md bg-sheet border border-rule animate-pulse" />
+            <div className="h-96 rounded-md bg-sheet border border-rule" />
           </div>
         }
       >

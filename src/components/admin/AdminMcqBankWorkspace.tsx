@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminWhoAmI, StaffExamRow } from "@/lib/types/admin";
 import { AdminMcqSubnav } from "@/components/admin/AdminMcqSubnav";
@@ -44,6 +44,7 @@ export function AdminMcqBankWorkspace({
   const [editId, setEditId] = useState<number | null>(null);
 
   const [fixTarget, setFixTarget] = useState<StaffMcqRow | null>(null);
+  const requestSeqRef = useRef(0);
 
   const currentExam = exams.find((e) => e.id === examId) ?? exams[0];
 
@@ -56,9 +57,11 @@ export function AdminMcqBankWorkspace({
       q: string;
       p: number;
     }) => {
+      const reqId = ++requestSeqRef.current;
       if (opts.ex <= 0) {
         setTotal(0);
         setItems([]);
+        setLoading(false);
         return;
       }
       setLoading(true);
@@ -73,11 +76,14 @@ export function AdminMcqBankWorkspace({
           p_limit: PAGE_SIZE,
           p_offset: opts.p * PAGE_SIZE,
         });
+        if (reqId !== requestSeqRef.current) return;
         const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
         setTotal(payload.total ?? 0);
         setItems(Array.isArray(payload.items) ? payload.items : []);
       } finally {
-        setLoading(false);
+        if (reqId === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     []

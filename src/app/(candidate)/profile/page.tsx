@@ -11,7 +11,7 @@ import {
 
 function ProfileSkeleton() {
   return (
-    <div className="max-w-narrow space-y-6 animate-pulse">
+    <div className="max-w-narrow space-y-6">
       <div className="h-14 w-72 rounded-sm bg-sheet border border-rule" />
       <div className="h-64 rounded-md bg-sheet border border-rule" />
       <div className="h-52 rounded-md bg-sheet border border-rule" />

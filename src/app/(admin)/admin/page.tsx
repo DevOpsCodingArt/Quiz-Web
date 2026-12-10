@@ -6,7 +6,7 @@ import { AdminOverviewWorkspace } from "@/components/admin/AdminOverviewWorkspac
 
 function OverviewSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse">
+    <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="h-28 rounded-md bg-sheet border border-rule" />

@@ -190,3 +190,59 @@ test("job-scoped pages key client workspaces by examId and users/create never es
     /access_scope === "jobs" && accessExamIds\.length > 0\s*\?\s*"jobs"\s*:\s*"all_access"/
   );
 });
+
+test("migration 0028 locks down anon EXECUTE on all 6 RPCs, checks active target account, and indexes exam_id FK", () => {
+  const sql = fs.readFileSync(
+    path.resolve("db/migrations/0028_rbac_grant_lockdown_and_polish.sql"),
+    "utf8"
+  );
+  for (const fn of [
+    "admin_list_job_access_requests",
+    "admin_resolve_job_access_request",
+    "cancel_job_access_request",
+    "get_my_job_catalog_status",
+    "request_job_access",
+    "set_active_exam",
+  ]) {
+    assert.match(
+      sql,
+      new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon`, "i"),
+      `missing anon REVOKE for ${fn}`
+    );
+    assert.match(
+      sql,
+      new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO authenticated`, "i"),
+      `missing authenticated GRANT for ${fn}`
+    );
+  }
+  assert.match(sql, /target_account_not_active/i);
+  assert.match(sql, /idx_job_access_requests_exam_status/i);
+  assert.match(sql, /pending_job_requests/i);
+});
+
+test("public and admin UI respect access_policy and admin workspaces isolate per-job state", () => {
+  const card = fs.readFileSync(
+    path.resolve("src/components/ui/AdmitJobCard.tsx"),
+    "utf8"
+  );
+  assert.match(card, /accessPolicy === "open_free"/);
+  assert.doesNotMatch(card, /\(job\.accessPricePkr \?\? 0\) === 0\s*\?\s*"Free Open"/);
+
+  const pubPage = fs.readFileSync(
+    path.resolve("src/app/jobs/[slug]/page.tsx"),
+    "utf8"
+  );
+  assert.match(pubPage, /accessPolicy === "open_free"/);
+
+  const adminJobPage = fs.readFileSync(
+    path.resolve("src/app/(admin)/admin/jobs/[slug]/page.tsx"),
+    "utf8"
+  );
+  assert.match(adminJobPage, /key=\{exam\.id\}/);
+
+  const mcqBank = fs.readFileSync(
+    path.resolve("src/components/admin/AdminMcqBankWorkspace.tsx"),
+    "utf8"
+  );
+  assert.match(mcqBank, /requestSeqRef/);
+});

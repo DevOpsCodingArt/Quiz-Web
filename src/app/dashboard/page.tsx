@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentAccount, isStaffRole } from "@/lib/auth/session";
+import { ShellSkeleton } from "@/components/layout/ShellSkeleton";
 
 async function DashboardRoleRedirect() {
   const account = await getCurrentAccount();
@@ -15,7 +16,7 @@ async function DashboardRoleRedirect() {
 
 export default function DashboardRedirectPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+    <Suspense fallback={<ShellSkeleton variant="candidate" />}>
       <DashboardRoleRedirect />
     </Suspense>
   );

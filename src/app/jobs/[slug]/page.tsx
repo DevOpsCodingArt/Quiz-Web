@@ -12,7 +12,7 @@ interface PublicJobPageProps {
 
 function JobDetailSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-app px-4 sm:px-6 lg:px-8 py-10 space-y-6 animate-pulse">
+    <div className="mx-auto w-full max-w-app px-4 sm:px-6 lg:px-8 py-10 space-y-6">
       <div className="h-52 rounded-md bg-sheet border border-rule" />
       <div className="h-64 rounded-md bg-sheet border border-rule" />
     </div>
@@ -34,6 +34,7 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
       ? `Contract${job.contractDuration ? ` · ${job.contractDuration}` : ""}`
       : "Permanent";
   const pricePkr = job.accessPricePkr ?? 0;
+  const isOpenFree = job.accessPolicy === "open_free";
 
   return (
     <main className="flex-1 mx-auto w-full max-w-app px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-10">
@@ -56,12 +57,16 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
             </span>
             <span
               className={`px-2 py-0.5 rounded-xs border uppercase font-semibold ${
-                pricePkr === 0
+                isOpenFree
                   ? "border-sabz-border bg-sabz-tint text-sabz"
                   : "border-lapis-border bg-lapis-tint text-lapis"
               }`}
             >
-              {pricePkr === 0 ? "Free Open Access" : `Pass: PKR ${pricePkr}`}
+              {isOpenFree
+                ? "Free Open Access"
+                : pricePkr > 0
+                  ? `Pass: PKR ${pricePkr}`
+                  : "Approval Required"}
             </span>
             <span className="text-ink-muted uppercase">{job.bpsScale}</span>
             {job.department && (
@@ -113,7 +118,7 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
             href={`/login?job=${encodeURIComponent(job.slug)}`}
             className="btn-turmeric inline-flex items-center justify-center min-h-12 px-6 text-ui font-ui font-semibold text-center"
           >
-            {pricePkr === 0 ? "Start Free Preparation →" : "Start Preparation →"}
+            {isOpenFree ? "Start Free Preparation →" : "Sign In / Request Access →"}
           </Link>
           {job.applyUrl && (
             <a
@@ -126,9 +131,9 @@ async function PublicJobDetailContent({ params }: PublicJobPageProps) {
             </a>
           )}
           <p className="text-caption font-mono text-ink-muted text-center">
-            {pricePkr === 0
+            {isOpenFree
               ? "100% Free Open Access · Unlimited Mocks"
-              : `Free Prepare MCQs daily · 1 Free Full Mock`}
+              : "Request access after sign-in · Verified bank & timed mocks"}
           </p>
         </div>
       </section>

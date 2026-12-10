@@ -63,6 +63,7 @@ export function AdminJobDetailWorkspace({
 
   const isContract = exam.employment_type === "contract";
   const pricePkr = Number(exam.access_price_pkr ?? 0);
+  const isOpenFree = exam.access_policy === "open_free";
 
   function handleStudioRefresh() {
     revalidatePublicCatalog(exam.slug);
@@ -104,8 +105,18 @@ export function AdminJobDetailWorkspace({
                 : "Permanent"}
             </span>
             <span>·</span>
-            <span className={pricePkr === 0 ? "text-sabz font-semibold" : "text-lapis font-semibold"}>
-              {pricePkr === 0 ? "Free Open Access (0 PKR)" : `PKR ${pricePkr} Pass`}
+            <span
+              className={
+                isOpenFree
+                  ? "text-sabz font-semibold"
+                  : "text-lapis font-semibold"
+              }
+            >
+              {isOpenFree
+                ? "Free Open Access"
+                : pricePkr > 0
+                  ? `PKR ${pricePkr} · Approval Required`
+                  : "Approval Required"}
             </span>
             <span>·</span>
             <span>/{exam.slug}</span>

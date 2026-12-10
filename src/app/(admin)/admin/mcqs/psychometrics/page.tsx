@@ -45,7 +45,7 @@ export default function AdminPsychometricsPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-80 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="h-80 rounded-md bg-sheet border border-rule" />
       }
     >
       <AdminPsychometricsContent />

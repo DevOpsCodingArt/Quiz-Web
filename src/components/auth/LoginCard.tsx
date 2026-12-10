@@ -7,6 +7,7 @@ import {
   createSupabaseBrowserClient,
   hasSupabaseEnv,
 } from "@/lib/supabase/client";
+import { sanitizeNextPath } from "@/lib/security/urls";
 import { Button } from "@/components/ui/Button";
 
 interface LoginCardProps {
@@ -76,9 +77,9 @@ export function LoginCard({ selectedJobSlug, redirectTo }: LoginCardProps) {
         return;
       }
 
-      // Record login activity for Superadmin engagement analytics (non-blocking)
-      try {
-        await supabase.rpc("log_user_activity", {
+      // Record login activity for Superadmin engagement analytics (fire-and-forget)
+      void Promise.resolve(
+        supabase.rpc("log_user_activity", {
           p_event_type: "login",
           p_exam_id: null,
           p_path: "/login",
@@ -88,20 +89,20 @@ export function LoginCard({ selectedJobSlug, redirectTo }: LoginCardProps) {
             viewport: `${window.innerWidth}x${window.innerHeight}`,
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Karachi",
           },
-        });
-      } catch {
+        })
+      ).catch(() => {
         // Never block login flow
-      }
+      });
 
       // Safe relative redirect check (blocks open redirects)
+      const sanitizedNext = redirectTo ? sanitizeNextPath(redirectTo) : null;
       const safeNext =
-        redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//")
-          ? redirectTo
+        sanitizedNext && sanitizedNext !== "/" && !sanitizedNext.startsWith("/login")
+          ? sanitizedNext
           : null;
 
       if (safeNext) {
         router.push(safeNext);
-        router.refresh();
         return;
       }
 
@@ -122,13 +123,12 @@ export function LoginCard({ selectedJobSlug, redirectTo }: LoginCardProps) {
           destination = "/admin";
         } else {
           destination = selectedJobSlug
-            ? `/my-jobs?enroll=${encodeURIComponent(selectedJobSlug)}`
+            ? `/my-jobs?request=${encodeURIComponent(selectedJobSlug)}`
             : "/my-jobs";
         }
       }
 
       router.push(destination);
-      router.refresh();
     } catch {
       setErrorMsg("Unable to reach authentication server. Please try again.");
     } finally {

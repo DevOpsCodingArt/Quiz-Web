@@ -82,7 +82,7 @@ export default function AdminNotificationsPage({
   return (
     <Suspense
       fallback={
-        <div className="space-y-4 animate-pulse">
+        <div className="space-y-4">
           <div className="h-14 rounded-md bg-sheet border border-rule" />
           <div className="h-96 rounded-md bg-sheet border border-rule" />
         </div>

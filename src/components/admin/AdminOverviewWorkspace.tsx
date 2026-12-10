@@ -20,6 +20,7 @@ export function AdminOverviewWorkspace({
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const { kpis, jobs } = overview;
+  const pendingJobRequests = kpis.pending_job_requests ?? 0;
 
   const tiles = [
     {
@@ -91,6 +92,16 @@ export function AdminOverviewWorkspace({
             Users &amp; Free Access →
           </Link>
           <Link
+            href="/admin/users?tab=job_requests"
+            className={`px-3 py-2 rounded-sm border font-semibold ${
+              pendingJobRequests > 0
+                ? "border-turmeric-border bg-turmeric-tint text-turmeric-ink hover:opacity-90"
+                : "border-rule bg-paper hover:bg-paper-hover text-ink"
+            }`}
+          >
+            Job Requests ({pendingJobRequests})
+          </Link>
+          <Link
             href="/admin/mcqs/reports"
             className="px-3 py-2 rounded-sm border border-rule bg-paper hover:bg-paper-hover font-semibold text-lapis"
           >
@@ -98,6 +109,24 @@ export function AdminOverviewWorkspace({
           </Link>
         </div>
       </section>
+
+      {pendingJobRequests > 0 && (
+        <section className="sheet-card border-l-3 border-l-turmeric px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-turmeric-tint/40">
+          <p className="text-ui font-ui text-ink">
+            <strong className="font-mono text-turmeric-ink">
+              {pendingJobRequests} pending job access{" "}
+              {pendingJobRequests === 1 ? "request" : "requests"}
+            </strong>{" "}
+            awaiting payment verification and Superadmin approval.
+          </p>
+          <Link
+            href="/admin/users?tab=job_requests"
+            className="px-3 py-1.5 rounded-sm border border-turmeric-border bg-sheet hover:bg-paper-hover text-caption font-ui font-semibold text-turmeric-ink whitespace-nowrap"
+          >
+            Review Queue →
+          </Link>
+        </section>
+      )}
 
       {notice && (
         <p role="status" className="text-caption font-semibold text-sabz">
@@ -185,10 +214,12 @@ export function AdminOverviewWorkspace({
                     </span>
                   </td>
                   <td className="py-2.5 px-3 font-mono text-caption whitespace-nowrap">
-                    {(j.access_price_pkr ?? 0) === 0 ? (
-                      <span className="text-sabz font-semibold">Free</span>
-                    ) : (
+                    {j.access_policy === "open_free" ? (
+                      <span className="text-sabz font-semibold">Open Free</span>
+                    ) : (j.access_price_pkr ?? 0) > 0 ? (
                       `PKR ${j.access_price_pkr}`
+                    ) : (
+                      <span className="text-lapis font-semibold">Approval</span>
                     )}
                   </td>
                   <td className="py-2.5 px-3">

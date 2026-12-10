@@ -53,7 +53,7 @@ export default function AdminMcqsPage({ searchParams }: AdminMcqsPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="h-96 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="h-96 rounded-md bg-sheet border border-rule" />
       }
     >
       <AdminMcqsContent searchParams={searchParams} />

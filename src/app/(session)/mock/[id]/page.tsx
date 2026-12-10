@@ -12,7 +12,7 @@ function MockHallSkeleton() {
   return (
     <div className="min-h-dvh bg-paper">
       <div className="h-topbar border-b border-rule bg-sheet" />
-      <div className="mx-auto max-w-app px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+      <div className="mx-auto max-w-app px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 h-96 rounded-md bg-sheet border border-rule" />
         <div className="hidden lg:block lg:col-span-4 h-96 rounded-md bg-sheet border border-rule" />
       </div>

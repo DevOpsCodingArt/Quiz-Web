@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getJobContextBySlug } from "@/lib/data/candidate";
+import { getJobProgressBySlug } from "@/lib/data/candidate";
 import type { JobProgressPayload, ThemeAccent } from "@/lib/types/candidate";
 import type {
   PreparePoolCounts,
@@ -28,7 +28,7 @@ export async function getPrepareSetupData(
   | { status: "not_found" }
   | { status: "not_enrolled"; slug: string }
 > {
-  const ctx = await getJobContextBySlug(slug);
+  const ctx = await getJobProgressBySlug(slug);
   if (ctx.status !== "ok") {
     return ctx.status === "not_found"
       ? { status: "not_found" }

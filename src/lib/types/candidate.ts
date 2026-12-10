@@ -110,6 +110,7 @@ export interface JobProgressPayload {
     contract_duration?: string;
     apply_url?: string;
     access_price_pkr?: number;
+    access_policy?: "approval_required" | "open_free";
     agency_short: string;
     theme_accent: ThemeAccent;
     roll_number: string;

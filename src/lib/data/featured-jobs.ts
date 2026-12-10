@@ -21,6 +21,7 @@ export interface FeaturedJob {
   contractDuration?: string;
   applyUrl?: string;
   accessPricePkr?: number;
+  accessPolicy?: "approval_required" | "open_free";
 }
 
 interface SampleMcqOption {
@@ -94,7 +95,7 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
     const { data, error } = await supabase
       .from("exams")
       .select(
-        "id, slug, title, bps_scale, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, employment_type, contract_duration, apply_url, access_price_pkr, agencies(slug, short_name, name), subjects(id)"
+        "id, slug, title, bps_scale, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, employment_type, contract_duration, apply_url, access_price_pkr, access_policy, agencies(slug, short_name, name), subjects(id)"
       )
       .eq("is_published", true)
       .order("display_order", { ascending: true })
@@ -130,6 +131,8 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
         contractDuration: row.contract_duration || "",
         applyUrl: row.apply_url || "",
         accessPricePkr: Number(row.access_price_pkr ?? 0),
+        accessPolicy:
+          row.access_policy === "open_free" ? "open_free" : "approval_required",
       };
     });
   } catch {

@@ -47,7 +47,7 @@ export const getPublishedCatalogJobs = cache(
     const { data, error } = await supabase
       .from("exams")
       .select(
-        "id, slug, title, short_title, bps_scale, department, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, official_test_date, employment_type, contract_duration, apply_url, access_price_pkr, agencies(short_name, name, theme_accent), subjects(id)"
+        "id, slug, title, short_title, bps_scale, department, roll_prefix, total_mcqs, mock_total_questions, mock_duration_minutes, negative_marking_penalty, official_test_date, employment_type, contract_duration, apply_url, access_price_pkr, access_policy, agencies(short_name, name, theme_accent), subjects(id)"
       )
       .eq("is_published", true)
       .order("display_order", { ascending: true });
@@ -77,6 +77,8 @@ export const getPublishedCatalogJobs = cache(
         contract_duration: row.contract_duration || "",
         apply_url: row.apply_url || "",
         access_price_pkr: Number(row.access_price_pkr ?? 0),
+        access_policy:
+          row.access_policy === "open_free" ? "open_free" : "approval_required",
         agency_short: agency?.short_name ?? "JOB",
         agency_name: agency?.name ?? "Competitive Examination",
         theme_accent: toAccent(agency?.theme_accent),
@@ -86,46 +88,55 @@ export const getPublishedCatalogJobs = cache(
   }
 );
 
-interface JobContextData {
+interface JobProgressResultOk {
   examId: number;
   progress: JobProgressPayload;
+}
+
+interface JobContextData extends JobProgressResultOk {
   myJobs: MyJobSummary[];
   announcements: JobAnnouncementItem[];
 }
 
-export const getJobContextBySlug = cache(
-  async (
-    slug: string
-  ): Promise<
-    | { status: "ok"; data: JobContextData }
-    | { status: "not_found" }
-    | { status: "not_enrolled"; examId: number; slug: string }
-  > => {
+const getPublishedExamBySlug = cache(
+  async (slug: string): Promise<{ id: number; slug: string } | null> => {
     const supabase = await createSupabaseServerClient();
-    if (!supabase) return { status: "not_found" };
+    if (!supabase) return null;
 
-    const { data: exam, error: examErr } = await supabase
+    const { data: exam, error } = await supabase
       .from("exams")
       .select("id, slug")
       .eq("slug", slug)
       .eq("is_published", true)
       .maybeSingle();
 
-    if (examErr || !exam) {
-      return { status: "not_found" };
-    }
+    if (error || !exam) return null;
+    return exam;
+  }
+);
 
-    const [progressRes, myJobsRes, annRes] = await Promise.all([
-      supabase.rpc("get_job_progress", { p_exam_id: exam.id }),
-      supabase.rpc("get_my_jobs"),
-      supabase
-        .from("job_announcements")
-        .select("id, kind, title, body_md, official_url, published_at")
-        .eq("exam_id", exam.id)
-        .eq("is_published", true)
-        .order("published_at", { ascending: false })
-        .limit(3),
-    ]);
+/**
+ * Lightweight job loader for sub-tabs (/prepare, /mock, /bank, /progress) that
+ * skips get_my_jobs and job_announcements. Deduplicated via React.cache when
+ * the parent layout also calls getJobContextBySlug in the same render pass.
+ */
+export const getJobProgressBySlug = cache(
+  async (
+    slug: string
+  ): Promise<
+    | { status: "ok"; data: JobProgressResultOk }
+    | { status: "not_found" }
+    | { status: "not_enrolled"; examId: number; slug: string }
+  > => {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return { status: "not_found" };
+
+    const exam = await getPublishedExamBySlug(slug);
+    if (!exam) return { status: "not_found" };
+
+    const progressRes = await supabase.rpc("get_job_progress", {
+      p_exam_id: exam.id,
+    });
 
     if (progressRes.error) {
       if (
@@ -145,9 +156,47 @@ export const getJobContextBySlug = cache(
       data: {
         examId: exam.id,
         progress: progressRes.data as JobProgressPayload,
-        myJobs: Array.isArray(myJobsRes.data)
-          ? (myJobsRes.data as MyJobSummary[])
-          : [],
+      },
+    };
+  }
+);
+
+export const getJobContextBySlug = cache(
+  async (
+    slug: string
+  ): Promise<
+    | { status: "ok"; data: JobContextData }
+    | { status: "not_found" }
+    | { status: "not_enrolled"; examId: number; slug: string }
+  > => {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return { status: "not_found" };
+
+    const exam = await getPublishedExamBySlug(slug);
+    if (!exam) return { status: "not_found" };
+
+    const [progressOut, myJobs, annRes] = await Promise.all([
+      getJobProgressBySlug(slug),
+      getMyJobsList(),
+      supabase
+        .from("job_announcements")
+        .select("id, kind, title, body_md, official_url, published_at")
+        .eq("exam_id", exam.id)
+        .eq("is_published", true)
+        .order("published_at", { ascending: false })
+        .limit(3),
+    ]);
+
+    if (progressOut.status !== "ok") {
+      return progressOut;
+    }
+
+    return {
+      status: "ok",
+      data: {
+        examId: progressOut.data.examId,
+        progress: progressOut.data.progress,
+        myJobs,
         announcements: (annRes.data ?? []) as JobAnnouncementItem[],
       },
     };

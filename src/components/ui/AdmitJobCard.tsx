@@ -35,10 +35,13 @@ export function AdmitJobCard({
   const employmentLabel = isContract
     ? `Contract${job.contractDuration ? ` · ${job.contractDuration}` : ""}`
     : "Permanent";
-  const priceLabel =
-    (job.accessPricePkr ?? 0) === 0
-      ? "Free Open"
-      : `PKR ${job.accessPricePkr}`;
+  const isOpenFree = job.accessPolicy === "open_free";
+  const pricePkr = job.accessPricePkr ?? 0;
+  const priceLabel = isOpenFree
+    ? "Free Open"
+    : pricePkr > 0
+      ? `PKR ${pricePkr}`
+      : "Request Access";
 
   return (
     <Link
@@ -62,7 +65,7 @@ export function AdmitJobCard({
             <div className="flex items-center gap-2 text-caption font-mono">
               <span
                 className={
-                  (job.accessPricePkr ?? 0) === 0
+                  isOpenFree
                     ? "text-sabz font-semibold uppercase"
                     : "text-lapis font-semibold uppercase"
                 }

@@ -14,7 +14,7 @@ export default function AdminJobsPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-72 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="h-72 rounded-md bg-sheet border border-rule" />
       }
     >
       <AdminJobsContent />

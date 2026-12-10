@@ -86,7 +86,11 @@ export function JobScopedShell({
 
           <div className="flex items-center gap-2 shrink-0">
             <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-sm border border-rule bg-sunk text-caption font-mono uppercase text-ink-soft">
-              {enrollment.has_paid_pass ? "Job Pass" : "Free Plan"}
+              {enrollment.has_paid_pass
+                ? "Job Pass"
+                : job.access_policy === "open_free"
+                  ? "Open Free"
+                  : "Authorized"}
             </span>
             <span className="hidden xl:inline text-caption font-ui text-ink-soft truncate max-w-32">
               {userLabel}

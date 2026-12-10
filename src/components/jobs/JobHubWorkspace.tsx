@@ -114,14 +114,16 @@ export function JobHubWorkspace({
             </span>
             <span
               className={`px-2 py-0.5 rounded-xs border text-caption font-mono uppercase font-semibold ${
-                (job.access_price_pkr ?? 0) === 0
+                job.access_policy === "open_free"
                   ? "border-sabz-border bg-sabz-tint text-sabz"
                   : "border-lapis-border bg-lapis-tint text-lapis"
               }`}
             >
-              {(job.access_price_pkr ?? 0) === 0
+              {job.access_policy === "open_free"
                 ? "Free Open"
-                : `PKR ${job.access_price_pkr}`}
+                : (job.access_price_pkr ?? 0) > 0
+                  ? `PKR ${job.access_price_pkr}`
+                  : "Approval Required"}
             </span>
             {job.bps_scale && (
               <span className="text-caption font-mono uppercase text-ink-muted">

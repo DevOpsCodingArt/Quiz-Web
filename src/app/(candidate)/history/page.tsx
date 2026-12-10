@@ -16,7 +16,7 @@ function toAccent(raw: string | null | undefined): ThemeAccent {
 
 function HistorySkeleton() {
   return (
-    <div className="space-y-6 animate-pulse">
+    <div className="space-y-6">
       <div className="h-14 w-64 rounded-sm bg-sheet border border-rule" />
       <div className="h-16 rounded-md bg-sheet border border-rule" />
       <div className="h-72 rounded-md bg-sheet border border-rule" />

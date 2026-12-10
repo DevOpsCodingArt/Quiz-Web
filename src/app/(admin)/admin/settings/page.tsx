@@ -18,7 +18,7 @@ export default function AdminSettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-narrow h-80 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="max-w-narrow h-80 rounded-md bg-sheet border border-rule" />
       }
     >
       <AdminSettingsContent />

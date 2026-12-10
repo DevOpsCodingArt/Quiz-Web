@@ -13,7 +13,7 @@ function SessionRunnerSkeleton() {
     <div className="min-h-dvh bg-paper">
       <div className="h-topbar border-b border-rule bg-sheet" />
       <div className="mx-auto max-w-reading px-4 py-8">
-        <div className="h-96 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="h-96 rounded-md bg-sheet border border-rule" />
       </div>
     </div>
   );

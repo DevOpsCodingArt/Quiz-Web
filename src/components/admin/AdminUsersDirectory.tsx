@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/notifications/SendUserNotificationModal";
 
 interface AdminUsersDirectoryProps {
+  initialTab?: "users" | "job_requests" | "requests";
   initialUsers: AdminUserListRow[];
   initialTotal: number;
   exams: StaffExamRow[];
@@ -39,6 +40,7 @@ interface AdminUsersDirectoryProps {
 const PAGE_SIZE = 25;
 
 export function AdminUsersDirectory({
+  initialTab = "users",
   initialUsers,
   initialTotal,
   exams,
@@ -52,7 +54,7 @@ export function AdminUsersDirectory({
 }: AdminUsersDirectoryProps) {
   const [activeTab, setActiveTab] = useState<
     "users" | "job_requests" | "requests"
-  >("users");
+  >(canNotify ? initialTab : "users");
   const [pendingChanges, setPendingChanges] = useState(initialPendingChanges);
   const [pendingJobRequests, setPendingJobRequests] = useState(
     initialPendingJobRequests

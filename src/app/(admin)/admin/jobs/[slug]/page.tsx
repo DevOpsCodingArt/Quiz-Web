@@ -48,6 +48,7 @@ async function AdminJobDetailContent({
 
   return (
     <AdminJobDetailWorkspace
+      key={exam.id}
       whoami={whoami}
       exam={exam}
       agencies={catalog.agencies}
@@ -66,7 +67,7 @@ export default function AdminJobDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="h-96 rounded-md bg-sheet border border-rule animate-pulse" />
+        <div className="h-96 rounded-md bg-sheet border border-rule" />
       }
     >
       <AdminJobDetailContent params={params} searchParams={searchParams} />

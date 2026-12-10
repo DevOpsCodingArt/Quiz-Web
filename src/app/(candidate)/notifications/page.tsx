@@ -6,7 +6,7 @@ import { CandidateNotificationsInbox } from "@/components/notifications/Candidat
 
 function NotificationsSkeleton() {
   return (
-    <div className="max-w-narrow space-y-5 animate-pulse">
+    <div className="max-w-narrow space-y-5">
       <div className="h-14 w-72 rounded-sm bg-sheet border border-rule" />
       <div className="h-28 rounded-md bg-sheet border border-rule" />
       <div className="h-28 rounded-md bg-sheet border border-rule" />

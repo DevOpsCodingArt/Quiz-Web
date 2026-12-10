@@ -9,7 +9,7 @@ interface JobHomePageProps {
 
 function JobHubSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse">
+    <div className="space-y-6">
       <div className="h-44 rounded-md bg-sheet border border-rule" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 h-56 rounded-md bg-sheet border border-rule" />

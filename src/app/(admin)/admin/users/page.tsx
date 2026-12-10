@@ -8,11 +8,18 @@ import type {
 } from "@/lib/types/admin";
 import { AdminUsersDirectory } from "@/components/admin/AdminUsersDirectory";
 
-async function AdminUsersContent() {
-  const whoami = await requireAdminAccess({
-    requireUsersAccess: true,
-    nextPath: "/admin/users",
-  });
+interface AdminUsersPageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+async function AdminUsersContent({ searchParams }: AdminUsersPageProps) {
+  const [query, whoami] = await Promise.all([
+    searchParams,
+    requireAdminAccess({
+      requireUsersAccess: true,
+      nextPath: "/admin/users",
+    }),
+  ]);
 
   const supabase = await createSupabaseServerClient();
   const [usersRes, catalog, changeReqsRes, jobReqsRes] = await Promise.all([
@@ -60,8 +67,17 @@ async function AdminUsersContent() {
     AdminJobAccessRequestsPayload
   >;
 
+  const initialTab =
+    whoami.is_superadmin && query.tab === "job_requests"
+      ? "job_requests"
+      : whoami.is_superadmin && query.tab === "requests"
+        ? "requests"
+        : "users";
+
   return (
     <AdminUsersDirectory
+      key={initialTab}
+      initialTab={initialTab}
       initialUsers={Array.isArray(payload.users) ? payload.users : []}
       initialTotal={payload.total ?? 0}
       exams={catalog.exams}
@@ -80,17 +96,17 @@ async function AdminUsersContent() {
   );
 }
 
-export default function AdminUsersPage() {
+export default function AdminUsersPage({ searchParams }: AdminUsersPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="space-y-4 animate-pulse">
+        <div className="space-y-4">
           <div className="h-14 rounded-md bg-sheet border border-rule" />
           <div className="h-80 rounded-md bg-sheet border border-rule" />
         </div>
       }
     >
-      <AdminUsersContent />
+      <AdminUsersContent searchParams={searchParams} />
     </Suspense>
   );
 }

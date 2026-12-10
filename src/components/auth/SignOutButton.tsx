@@ -30,7 +30,6 @@ export function SignOutButton() {
         await supabase.auth.signOut();
       }
       router.push("/login");
-      router.refresh();
     } finally {
       setSigningOut(false);
     }

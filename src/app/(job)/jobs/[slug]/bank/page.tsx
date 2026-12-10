@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getJobContextBySlug } from "@/lib/data/candidate";
+import { getJobProgressBySlug } from "@/lib/data/candidate";
 import {
   JobBankWorkspace,
   type BankItem,
@@ -24,7 +24,7 @@ const VALID_STATES = new Set<BankStateFilter>([
 
 function BankSkeleton() {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5">
       <div className="h-20 rounded-md bg-sheet border border-rule" />
       <div className="h-24 rounded-md bg-sheet border border-rule" />
       <div className="h-56 rounded-md bg-sheet border border-rule" />
@@ -34,7 +34,7 @@ function BankSkeleton() {
 
 async function JobBankContent({ params, searchParams }: BankPageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const ctx = await getJobContextBySlug(slug);
+  const ctx = await getJobProgressBySlug(slug);
 
   if (ctx.status === "not_found") notFound();
   if (ctx.status === "not_enrolled") {

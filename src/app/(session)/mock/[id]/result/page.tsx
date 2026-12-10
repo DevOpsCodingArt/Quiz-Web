@@ -12,7 +12,7 @@ function ResultSkeleton() {
   return (
     <div className="min-h-dvh bg-paper">
       <div className="h-topbar border-b border-rule bg-sheet" />
-      <div className="mx-auto max-w-narrow px-4 py-8 space-y-6 animate-pulse">
+      <div className="mx-auto max-w-narrow px-4 py-8 space-y-6">
         <div className="h-96 rounded-md bg-sheet border border-rule" />
         <div className="h-64 rounded-md bg-sheet border border-rule" />
       </div>
