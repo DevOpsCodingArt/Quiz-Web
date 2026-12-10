@@ -29,6 +29,20 @@ export function SignOutButton() {
         }
         await supabase.auth.signOut();
       }
+      try {
+        window.localStorage.setItem("tz_logout_at_ms", String(Date.now()));
+      } catch {
+        // Non-blocking
+      }
+      try {
+        await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "logout" }),
+        });
+      } catch {
+        // Non-blocking
+      }
       router.push("/login");
     } finally {
       setSigningOut(false);

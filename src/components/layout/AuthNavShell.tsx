@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentAccount, isStaffRole } from "@/lib/auth/session";
 import { getMyNotificationsServer } from "@/lib/data/notifications";
 import { AppNavShell } from "@/components/layout/AppNavShell";
+import { SessionTimeoutGuard } from "@/components/auth/SessionTimeoutGuard";
 import type { NavItem } from "@/components/layout/NavLinks";
 
 interface AuthNavShellProps {
@@ -40,18 +41,21 @@ export async function AuthNavShell({
       : null;
 
   return (
-    <AppNavShell
-      homeHref={homeHref}
-      brandBadge={brandBadge}
-      navItems={navItems}
-      userId={account.id}
-      userLabel={account.username || account.fullName}
-      roleLabel={account.role}
-      staffNotice={staffNotice}
-      containerWidth={containerWidth}
-      initialNotifications={initialNotifications}
-    >
-      {children}
-    </AppNavShell>
+    <>
+      <SessionTimeoutGuard isStaff={isStaffRole(account.role)} />
+      <AppNavShell
+        homeHref={homeHref}
+        brandBadge={brandBadge}
+        navItems={navItems}
+        userId={account.id}
+        userLabel={account.username || account.fullName}
+        roleLabel={account.role}
+        staffNotice={staffNotice}
+        containerWidth={containerWidth}
+        initialNotifications={initialNotifications}
+      >
+        {children}
+      </AppNavShell>
+    </>
   );
 }

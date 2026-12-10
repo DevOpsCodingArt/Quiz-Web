@@ -5,6 +5,14 @@ import {
   isCandidateProtectedPath,
   isSignupPath,
 } from "@/lib/security/route-guard";
+import {
+  SESSION_COOKIE_NAME,
+  createSessionCookieValue,
+  evaluateSessionExpiry,
+  getSessionLimits,
+  getSessionSigningSecret,
+  verifySessionCookieValue,
+} from "@/lib/security/session-policy";
 
 const STAFF_ROLES = new Set(["superadmin", "moderator", "support"]);
 
@@ -14,10 +22,50 @@ function hasSupabaseAuthCookie(request: NextRequest): boolean {
     .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
 }
 
-function redirectToLogin(request: NextRequest, pathname: string): NextResponse {
+function redirectToLogin(
+  request: NextRequest,
+  pathname: string,
+  errorCode?: string
+): NextResponse {
   const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set("next", pathname);
+  if (pathname && pathname !== "/" && !pathname.startsWith("/login")) {
+    loginUrl.searchParams.set("next", pathname);
+  }
+  if (errorCode) {
+    loginUrl.searchParams.set("error", errorCode);
+  }
   return NextResponse.redirect(loginUrl);
+}
+
+function applyCookieClear(res: NextResponse) {
+  res.cookies.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
+}
+
+function applySessionCookie(
+  res: NextResponse,
+  token: string,
+  isStaff: boolean
+) {
+  const { absoluteMs } = getSessionLimits(isStaff);
+  res.cookies.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: Math.ceil(absoluteMs / 1000),
+  });
+}
+
+function copyCookies(from: NextResponse, to: NextResponse) {
+  for (const cookie of from.cookies.getAll()) {
+    to.cookies.set(cookie);
+  }
 }
 
 export async function proxy(request: NextRequest) {
@@ -28,15 +76,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
+  const isRootHome = pathname === "/";
   const isAdminRoute = isAdminPath(pathname);
   const isCandidateProtected = isCandidateProtectedPath(pathname);
 
-  // Skip Supabase Auth network roundtrips on public routes and anonymous requests
-  if (!isAdminRoute && !isCandidateProtected) {
+  // Skip Supabase Auth work on public routes (and on `/` for anonymous visitors so static cache stays instant)
+  if (!isAdminRoute && !isCandidateProtected && !isRootHome) {
     return NextResponse.next({ request });
   }
 
   if (!hasSupabaseAuthCookie(request)) {
+    if (isRootHome) {
+      return NextResponse.next({ request });
+    }
     return isAdminRoute
       ? new NextResponse("Not Found", { status: 404 })
       : redirectToLogin(request, pathname);
@@ -50,6 +102,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !anonKey) {
+    if (isRootHome) return NextResponse.next({ request });
     return isAdminRoute
       ? new NextResponse("Not Found", { status: 404 })
       : new NextResponse("Service Unavailable", { status: 503 });
@@ -72,16 +125,116 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  if (!isAdminRoute) {
-    // Fast local JWKS JWT validation avoids a duplicate GoTrue roundtrip on every candidate navigation;
-    // Server Components still perform authoritative DB verification via getCurrentAccount().
-    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims();
-    if (claimsErr || !claimsData?.claims?.sub) {
-      return redirectToLogin(request, pathname);
+  const secret = getSessionSigningSecret();
+  const rawSessCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const now = Date.now();
+
+  // Signed-in root `/` -> redirect straight to dashboard (zero DB roundtrips via local JWKS)
+  if (isRootHome) {
+    const { data: claimsData, error: claimsErr } =
+      await supabase.auth.getClaims();
+    const claims = claimsData?.claims as Record<string, unknown> | undefined;
+    const sub = typeof claims?.sub === "string" ? claims.sub : null;
+
+    if (claimsErr || !sub) {
+      return response;
     }
+
+    const accountStatus = String(claims?.account_status ?? "active");
+    if (accountStatus !== "active") {
+      await supabase.auth.signOut();
+      const expiredRedirect = redirectToLogin(request, "/", "session_expired");
+      copyCookies(response, expiredRedirect);
+      applyCookieClear(expiredRedirect);
+      return expiredRedirect;
+    }
+
+    const appRole = String(claims?.app_role ?? "");
+    const existing = await verifySessionCookieValue(rawSessCookie, sub, secret);
+    const isStaff = existing?.staff ?? STAFF_ROLES.has(appRole);
+
+    if (existing) {
+      const check = evaluateSessionExpiry(existing, now);
+      if (check.expired) {
+        await supabase.auth.signOut();
+        const expiredRedirect = redirectToLogin(request, "/", "session_expired");
+        copyCookies(response, expiredRedirect);
+        applyCookieClear(expiredRedirect);
+        return expiredRedirect;
+      }
+    }
+
+    const targetPath = STAFF_ROLES.has(appRole)
+      ? "/admin"
+      : appRole === "candidate"
+        ? "/my-jobs"
+        : "/dashboard";
+
+    const dashRedirect = NextResponse.redirect(
+      new URL(targetPath, request.url)
+    );
+    copyCookies(response, dashRedirect);
+
+    if (secret && (!existing || evaluateSessionExpiry(existing, now).shouldSlide)) {
+      const nextToken = await createSessionCookieValue(
+        { sub, iat: existing?.iat ?? now, last: now, staff: isStaff },
+        secret
+      );
+      applySessionCookie(dashRedirect, nextToken, isStaff);
+    }
+
+    return dashRedirect;
+  }
+
+  // Candidate protected routes: fast local JWKS + signed dual idle/absolute timeout
+  if (!isAdminRoute) {
+    const { data: claimsData, error: claimsErr } =
+      await supabase.auth.getClaims();
+    const claims = claimsData?.claims as Record<string, unknown> | undefined;
+    const sub = typeof claims?.sub === "string" ? claims.sub : null;
+
+    if (claimsErr || !sub) {
+      const loginRedir = redirectToLogin(request, pathname);
+      applyCookieClear(loginRedir);
+      return loginRedir;
+    }
+
+    const existing = await verifySessionCookieValue(rawSessCookie, sub, secret);
+    const appRole = String(claims?.app_role ?? "");
+    const isStaff = existing?.staff ?? STAFF_ROLES.has(appRole);
+
+    if (existing) {
+      const check = evaluateSessionExpiry(existing, now);
+      if (check.expired) {
+        await supabase.auth.signOut();
+        const expiredRedir = redirectToLogin(
+          request,
+          pathname,
+          "session_expired"
+        );
+        copyCookies(response, expiredRedir);
+        applyCookieClear(expiredRedir);
+        return expiredRedir;
+      }
+      if (secret && check.shouldSlide) {
+        const nextToken = await createSessionCookieValue(
+          { sub, iat: existing.iat, last: now, staff: isStaff },
+          secret
+        );
+        applySessionCookie(response, nextToken, isStaff);
+      }
+    } else if (secret) {
+      const nextToken = await createSessionCookieValue(
+        { sub, iat: now, last: now, staff: isStaff },
+        secret
+      );
+      applySessionCookie(response, nextToken, isStaff);
+    }
+
     return response;
   }
 
+  // Admin routes: authoritative GoTrue + DB profile check + stricter staff session expiry (30m idle / 12h max)
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -102,6 +255,36 @@ export async function proxy(request: NextRequest) {
   ) {
     return new NextResponse("Not Found", { status: 404 });
   }
+
+  const existing = await verifySessionCookieValue(rawSessCookie, user.id, secret);
+  if (existing) {
+    const check = evaluateSessionExpiry({ ...existing, staff: true }, now);
+    if (check.expired) {
+      await supabase.auth.signOut();
+      const expiredRedir = redirectToLogin(
+        request,
+        pathname,
+        "session_expired"
+      );
+      copyCookies(response, expiredRedir);
+      applyCookieClear(expiredRedir);
+      return expiredRedir;
+    }
+    if (secret && (check.shouldSlide || !existing.staff)) {
+      const nextToken = await createSessionCookieValue(
+        { sub: user.id, iat: existing.iat, last: now, staff: true },
+        secret
+      );
+      applySessionCookie(response, nextToken, true);
+    }
+  } else if (secret) {
+    const nextToken = await createSessionCookieValue(
+      { sub: user.id, iat: now, last: now, staff: true },
+      secret
+    );
+    applySessionCookie(response, nextToken, true);
+  }
+
   return response;
 }
 

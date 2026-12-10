@@ -38,7 +38,10 @@ export function GazetteResultView({ result }: GazetteResultViewProps) {
   const deduction = Number(attempt.negative_deduction ?? 0);
   const passed = pct >= job.passing_percentage;
   const hitTarget = pct >= targetScore;
-  const changedWrong = review.insights.wrong_after_changing_answer || 0;
+  const changedWrong =
+    review.insights?.wrong_after_changing_answer ??
+    (review as { changed_to_wrong?: number }).changed_to_wrong ??
+    0;
 
   return (
     <div className="min-h-dvh bg-paper text-ink">

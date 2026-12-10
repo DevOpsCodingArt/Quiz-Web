@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { SessionTimeoutGuard } from "@/components/auth/SessionTimeoutGuard";
 import { NotificationPopover } from "@/components/layout/NotificationPopover";
 import { PinnedNoticeBanner } from "@/components/layout/PinnedNoticeBanner";
 import { InkProgressBar } from "@/components/ui/InkProgressBar";
@@ -62,6 +63,7 @@ export function JobScopedShell({
 
   return (
     <div className="min-h-dvh flex flex-col bg-paper text-ink">
+      <SessionTimeoutGuard />
       {/* 3px Agency Accent Top Bar */}
       <div
         className={`h-1 w-full ${ACCENT_BAR_BG[job.theme_accent]}`}

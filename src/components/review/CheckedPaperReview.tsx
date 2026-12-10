@@ -22,23 +22,38 @@ export function CheckedPaperReview({
   showMarkedTab = false,
   showMarksDelta = false,
 }: CheckedPaperReviewProps) {
-  const defaultTab: ReviewFilter =
-    review.filter_counts.wrong > 0 ? "wrong" : "all";
+  const safeItems = useMemo(
+    () => (Array.isArray(review.items) ? review.items : []),
+    [review.items]
+  );
+
+  const counts = useMemo(() => {
+    if (review.filter_counts) return review.filter_counts;
+    return {
+      all: safeItems.length,
+      wrong: safeItems.filter((it) => it.is_correct === false).length,
+      skipped: safeItems.filter((it) => it.selected_option === null).length,
+      correct: safeItems.filter((it) => it.is_correct === true).length,
+      marked: safeItems.filter((it) => it.is_marked).length,
+    };
+  }, [review.filter_counts, safeItems]);
+
+  const defaultTab: ReviewFilter = counts.wrong > 0 ? "wrong" : "all";
   const [activeTab, setActiveTab] = useState<ReviewFilter>(defaultTab);
   const [urduVisible, setUrduVisible] = useState<Record<number, boolean>>({});
 
   const tabs: Array<{ key: ReviewFilter; label: string; count: number }> = [
-    { key: "wrong", label: "✗ Wrong", count: review.filter_counts.wrong },
-    { key: "skipped", label: "Skipped", count: review.filter_counts.skipped },
-    { key: "correct", label: "✓ Correct", count: review.filter_counts.correct },
+    { key: "wrong", label: "✗ Wrong", count: counts.wrong },
+    { key: "skipped", label: "Skipped", count: counts.skipped },
+    { key: "correct", label: "✓ Correct", count: counts.correct },
     ...(showMarkedTab
-      ? [{ key: "marked" as const, label: "⚑ Marked", count: review.filter_counts.marked }]
+      ? [{ key: "marked" as const, label: "⚑ Marked", count: counts.marked }]
       : []),
-    { key: "all", label: "All", count: review.filter_counts.all },
+    { key: "all", label: "All", count: counts.all },
   ];
 
   const filteredItems = useMemo(() => {
-    return review.items.filter((item) => {
+    return safeItems.filter((item) => {
       if (activeTab === "all") return true;
       if (activeTab === "wrong") return item.is_correct === false;
       if (activeTab === "skipped") return item.selected_option === null;
@@ -46,7 +61,7 @@ export function CheckedPaperReview({
       if (activeTab === "marked") return item.is_marked;
       return true;
     });
-  }, [review.items, activeTab]);
+  }, [safeItems, activeTab]);
 
   return (
     <section className="space-y-4">

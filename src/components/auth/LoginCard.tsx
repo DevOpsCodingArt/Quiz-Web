@@ -95,6 +95,20 @@ export function LoginCard({
         return;
       }
 
+      // Initialize fresh session activity timestamp (non-blocking)
+      try {
+        window.localStorage.setItem("tz_last_activity_ms", String(Date.now()));
+      } catch {
+        // Non-blocking
+      }
+      void fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "touch" }),
+      }).catch(() => {
+        // Proxy also initializes tz_sess on first navigation
+      });
+
       // Record login activity for Superadmin engagement analytics (fire-and-forget)
       void Promise.resolve(
         supabase.rpc("log_user_activity", {
