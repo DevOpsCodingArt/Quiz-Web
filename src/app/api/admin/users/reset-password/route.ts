@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { validatePassword } from "@/lib/security/passwords";
 import type { AdminWhoAmI } from "@/lib/types/admin";
 
 interface ResetPasswordBody {
@@ -55,11 +56,9 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (password.length < 8 || password.length > 128) {
-    return NextResponse.json(
-      { error: "Password must be 8–128 characters." },
-      { status: 400 }
-    );
+  const passwordErr = validatePassword(password);
+  if (passwordErr) {
+    return NextResponse.json({ error: passwordErr }, { status: 400 });
   }
 
   const supabaseAdmin = createClient(url, serviceKey, {
@@ -89,6 +88,11 @@ export async function POST(request: Request) {
   if (updErr) {
     return NextResponse.json({ error: updErr.message }, { status: 400 });
   }
+
+  // Record password reset in admin_audit_log (non-blocking)
+  await supabase.rpc("admin_log_password_reset", {
+    p_target_user_id: targetProfile.id,
+  });
 
   return NextResponse.json({
     ok: true,

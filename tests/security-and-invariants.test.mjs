@@ -246,3 +246,23 @@ test("public and admin UI respect access_policy and admin workspaces isolate per
   );
   assert.match(mcqBank, /requestSeqRef/);
 });
+
+test("migration 0029 and reset-password route enforce final RBAC & audit invariants", () => {
+  const sql = fs.readFileSync(
+    path.resolve("db/migrations/0029_final_rbac_audit_hardening.sql"),
+    "utf8"
+  );
+  assert.match(sql, /invalid_session_reference/i);
+  assert.match(sql, /job_is_open_free/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_grant_entitlement\(/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_log_password_reset\(uuid\) FROM PUBLIC, anon/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.admin_log_password_reset\(uuid\) TO authenticated/i);
+  assert.match(sql, /IF NOT p_is_mock THEN/i);
+
+  const resetRoute = fs.readFileSync(
+    path.resolve("src/app/api/admin/users/reset-password/route.ts"),
+    "utf8"
+  );
+  assert.match(resetRoute, /validatePassword/);
+  assert.match(resetRoute, /admin_log_password_reset/);
+});

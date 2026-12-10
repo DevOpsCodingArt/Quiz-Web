@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -126,8 +126,10 @@ export function AdminUser360Workspace({
   const [govReason, setGovReason] = useState("");
   const [govBusy, setGovBusy] = useState(false);
   const [govError, setGovError] = useState<string | null>(null);
+  const examReqSeqRef = useRef(0);
 
   async function selectExam(examId: number) {
+    const seq = ++examReqSeqRef.current;
     setSelectedExamId(examId);
     setLoadingJob(true);
     try {
@@ -136,9 +138,12 @@ export function AdminUser360Workspace({
         p_user_id: profile.id,
         p_exam_id: examId,
       });
+      if (seq !== examReqSeqRef.current) return;
       if (data) setJobProgress(data as AdminUserJobProgressPayload);
     } finally {
-      setLoadingJob(false);
+      if (seq === examReqSeqRef.current) {
+        setLoadingJob(false);
+      }
     }
   }
 
@@ -425,12 +430,13 @@ export function AdminUser360Workspace({
                     }`}
                   >
                     {en.short_title} · {en.roll_number} ({Math.round(Number(en.readiness_score))}%)
+                    {en.status !== "active" ? ` · ${en.status}` : ""}
                   </button>
                 ))}
               </div>
 
               {loadingJob ? (
-                <div className="h-72 rounded-md bg-sheet border border-rule animate-pulse" />
+                <div className="h-72 rounded-md bg-sheet border border-rule" />
               ) : jobProgress ? (
                 <div className="space-y-6">
                   {/* Admin Diagnostic Behavior Strip */}
@@ -518,7 +524,7 @@ export function AdminUser360Workspace({
       {activeTab === "sessions" && (
         <div className="space-y-4">
           {sessionsLoading ? (
-            <div className="h-48 rounded-md bg-sheet border border-rule animate-pulse" />
+            <div className="h-48 rounded-md bg-sheet border border-rule" />
           ) : sessions.length === 0 ? (
             <div className="sheet-card p-6 text-ui text-ink-soft">
               No sessions recorded for this candidate yet.

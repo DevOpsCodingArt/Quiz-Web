@@ -142,7 +142,7 @@ export function CandidateNotificationsInbox({
       </div>
 
       {loading && items.length === 0 ? (
-        <div className="space-y-3 animate-pulse">
+        <div className="space-y-3">
           <div className="h-24 rounded-md bg-sheet border border-rule" />
           <div className="h-24 rounded-md bg-sheet border border-rule" />
         </div>

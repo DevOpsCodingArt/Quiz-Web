@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
@@ -79,6 +79,7 @@ export function AdminUsersDirectory({
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
 
   const loadUsers = useCallback(
     async (opts: {
@@ -89,6 +90,7 @@ export function AdminUsersDirectory({
       sort: string;
       p: number;
     }) => {
+      const seq = ++requestSeqRef.current;
       setLoading(true);
       setError(null);
       try {
@@ -104,6 +106,7 @@ export function AdminUsersDirectory({
           p_limit: PAGE_SIZE,
           p_offset: opts.p * PAGE_SIZE,
         });
+        if (seq !== requestSeqRef.current) return;
         if (rpcErr) throw new Error(rpcErr.message);
         const payload = data as {
           total?: number;
@@ -112,9 +115,12 @@ export function AdminUsersDirectory({
         setTotal(payload.total ?? 0);
         setUsers(Array.isArray(payload.users) ? payload.users : []);
       } catch (err) {
+        if (seq !== requestSeqRef.current) return;
         setError(err instanceof Error ? err.message : "Failed to load users.");
       } finally {
-        setLoading(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     []

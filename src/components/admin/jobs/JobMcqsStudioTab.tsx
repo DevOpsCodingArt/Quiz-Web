@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminWhoAmI, StaffExamRow } from "@/lib/types/admin";
@@ -194,6 +194,7 @@ export function JobMcqsStudioTab({
   const [bulkText, setBulkText] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkErr, setBulkErr] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
 
   const loadMcqs = useCallback(
     async (opts: {
@@ -203,6 +204,7 @@ export function JobMcqsStudioTab({
       q: string;
       p: number;
     }) => {
+      const seq = ++requestSeqRef.current;
       setLoading(true);
       try {
         const supabase = createSupabaseBrowserClient();
@@ -215,11 +217,14 @@ export function JobMcqsStudioTab({
           p_limit: PAGE_SIZE,
           p_offset: opts.p * PAGE_SIZE,
         });
+        if (seq !== requestSeqRef.current) return;
         const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
         setTotal(payload.total ?? 0);
         setItems(Array.isArray(payload.items) ? payload.items : []);
       } finally {
-        setLoading(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [exam.id]
