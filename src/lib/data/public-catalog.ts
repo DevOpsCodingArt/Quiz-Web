@@ -1,8 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   getFeaturedJobs,
-  type AgencyAccent,
+  getPublicAnonClient,
+  normalizeAgencyAccent,
   type FeaturedJob,
 } from "@/lib/data/featured-jobs";
 import type { SessionOption } from "@/lib/types/session";
@@ -44,27 +44,11 @@ export interface PublicSampleMcqItem {
   explanation_extra_md: string;
 }
 
-function normalizeAccent(slug: string | null | undefined): AgencyAccent {
-  if (slug === "psca" || slug === "fpsc" || slug === "nts") return slug;
-  return "ppsc";
-}
-
-function getAnonClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !anonKey) return null;
-  return createClient(url, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
 export async function getPublicCatalogJobs(): Promise<FeaturedJob[]> {
   "use cache";
   cacheTag("catalog-jobs");
 
-  const supabase = getAnonClient();
+  const supabase = getPublicAnonClient();
   if (!supabase) {
     cacheLife("minutes");
     return getFeaturedJobs();
@@ -95,7 +79,7 @@ export async function getPublicCatalogJobs(): Promise<FeaturedJob[]> {
         slug: row.slug,
         agencyShort: agency?.short_name ?? "JOB",
         agencyName: agency?.name ?? "Competitive Examination",
-        accent: normalizeAccent(agency?.slug),
+        accent: normalizeAgencyAccent(agency?.slug),
         title: row.title,
         bpsScale: row.bps_scale || "Competitive",
         rollPrefix: row.roll_prefix || "JOB",
@@ -123,7 +107,7 @@ export async function getPublicJobDetail(
   "use cache";
   cacheTag(`public-job-${slug}`);
 
-  const supabase = getAnonClient();
+  const supabase = getPublicAnonClient();
   if (!supabase) {
     cacheLife("minutes");
     return null;
@@ -170,7 +154,7 @@ export async function getPublicJobDetail(
         slug: exam.slug,
         agencyShort: agency?.short_name ?? "JOB",
         agencyName: agency?.name ?? "Competitive Examination",
-        accent: normalizeAccent(agency?.slug),
+        accent: normalizeAgencyAccent(agency?.slug),
         title: exam.title,
         shortTitle: exam.short_title || exam.title,
         bpsScale: exam.bps_scale || "Competitive",

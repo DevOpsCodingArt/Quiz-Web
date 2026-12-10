@@ -60,12 +60,12 @@ export const HERO_SAMPLE_MCQ: SampleMcq = {
   sourceLabel: "PPSC One-Paper Past Papers",
 };
 
-function normalizeAccent(slug: string | null | undefined): AgencyAccent {
+export function normalizeAgencyAccent(slug: string | null | undefined): AgencyAccent {
   if (slug === "psca" || slug === "fpsc" || slug === "nts") return slug;
   return "ppsc";
 }
 
-function getAnonClient() {
+export function getPublicAnonClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
@@ -73,6 +73,10 @@ function getAnonClient() {
   if (!url || !anonKey) return null;
   return createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // "use cache" owns the cache lifetime; bypass Next fetch-cache so stale build snapshots never stick across rebuilds or revalidateTag.
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
   });
 }
 
@@ -80,7 +84,7 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
   "use cache";
   cacheTag("featured-jobs");
 
-  const supabase = getAnonClient();
+  const supabase = getPublicAnonClient();
   if (!supabase) {
     cacheLife("minutes");
     return [];
@@ -112,7 +116,7 @@ export async function getFeaturedJobs(): Promise<FeaturedJob[]> {
         slug: row.slug,
         agencyShort: agency?.short_name ?? "JOB",
         agencyName: agency?.name ?? "Competitive Examination",
-        accent: normalizeAccent(agency?.slug),
+        accent: normalizeAgencyAccent(agency?.slug),
         title: row.title,
         bpsScale: row.bps_scale || "Competitive",
         rollPrefix: row.roll_prefix || "JOB",
@@ -138,7 +142,7 @@ export async function getHeroSampleMcq(): Promise<SampleMcq | null> {
   "use cache";
   cacheTag("featured-jobs");
 
-  const supabase = getAnonClient();
+  const supabase = getPublicAnonClient();
   if (!supabase) {
     cacheLife("minutes");
     return null;
