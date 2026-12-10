@@ -13,16 +13,34 @@ import { Button } from "@/components/ui/Button";
 interface LoginCardProps {
   selectedJobSlug?: string;
   redirectTo?: string;
+  initialError?: string;
 }
 
-export function LoginCard({ selectedJobSlug, redirectTo }: LoginCardProps) {
+function resolveInitialLoginError(code?: string): string | null {
+  if (!code) return null;
+  if (code === "auth_callback_failed") {
+    return "Your sign-in or password recovery link is invalid or has expired. Request a new link or sign in below.";
+  }
+  if (code === "session_expired") {
+    return "Your session has expired. Please sign in again to continue.";
+  }
+  return null;
+}
+
+export function LoginCard({
+  selectedJobSlug,
+  redirectTo,
+  initialError,
+}: LoginCardProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resetMode, setResetMode] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(() =>
+    resolveInitialLoginError(initialError)
+  );
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   async function handleSignIn(e: FormEvent<HTMLFormElement>) {

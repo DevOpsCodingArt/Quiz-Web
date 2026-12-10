@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type {
   CatalogJobStatusItem,
   JobAccessRequestSummary,
@@ -52,12 +53,7 @@ export function JobAccessRequestModal({
         p_note: note.trim(),
       });
       if (rpcErr) {
-        if (rpcErr.message.includes("pending_request_already_exists")) {
-          throw new Error(
-            "You already have a pending access request for this job."
-          );
-        }
-        throw new Error(rpcErr.message);
+        throw rpcErr;
       }
 
       onSubmitted(job.id, data as JobAccessRequestSummary);
@@ -65,11 +61,7 @@ export function JobAccessRequestModal({
       setNote("");
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not submit job access request."
-      );
+      setError(formatAppError(err, "Could not submit job access request."));
     } finally {
       setBusy(false);
     }

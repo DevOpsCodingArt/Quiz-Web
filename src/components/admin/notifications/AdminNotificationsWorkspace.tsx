@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { StaffExamRow } from "@/lib/types/admin";
 import type {
   AdminCampaignsPayload,
@@ -37,13 +38,15 @@ export function AdminNotificationsWorkspace({
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(0);
   const [bannerFeedback, setBannerFeedback] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadCampaigns = useCallback(
     async (opts: { audience: string; status: string; page: number }) => {
       setLoading(true);
+      setLoadError(null);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc(
+        const { data, error: rpcErr } = await supabase.rpc(
           "admin_list_notification_campaigns",
           {
             p_audience_type: opts.audience || null,
@@ -53,9 +56,19 @@ export function AdminNotificationsWorkspace({
             p_offset: opts.page * PAGE_SIZE,
           }
         );
+        if (rpcErr) {
+          setLoadError(
+            formatAppError(rpcErr, "Could not load notification campaigns.")
+          );
+          return;
+        }
         if (data && typeof data === "object") {
           setPayload(data as AdminCampaignsPayload);
         }
+      } catch (err) {
+        setLoadError(
+          formatAppError(err, "Could not load notification campaigns.")
+        );
       } finally {
         setLoading(false);
       }
@@ -126,6 +139,22 @@ export function AdminNotificationsWorkspace({
           </span>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui font-semibold text-sindoor flex items-center justify-between gap-2"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setLoadError(null)}
+            className="text-caption font-mono hover:underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {bannerFeedback && (
         <div

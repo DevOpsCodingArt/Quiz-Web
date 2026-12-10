@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { AdminWhoAmI, StaffExamRow } from "@/lib/types/admin";
 import { AdminMcqSubnav } from "@/components/admin/AdminMcqSubnav";
 import { FixMcqKeyModal } from "@/components/admin/FixMcqKeyModal";
@@ -38,6 +39,7 @@ export function AdminMcqBankWorkspace({
   const [total, setTotal] = useState(initialTotal);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Editor modal state
   const [editorOpen, setEditorOpen] = useState(false);
@@ -65,9 +67,10 @@ export function AdminMcqBankWorkspace({
         return;
       }
       setLoading(true);
+      setLoadError(null);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc("staff_list_mcqs", {
+        const { data, error: rpcErr } = await supabase.rpc("staff_list_mcqs", {
           p_exam_id: opts.ex,
           p_subject_id: opts.subj,
           p_status: opts.st || null,
@@ -77,9 +80,17 @@ export function AdminMcqBankWorkspace({
           p_offset: opts.p * PAGE_SIZE,
         });
         if (reqId !== requestSeqRef.current) return;
+        if (rpcErr) {
+          setLoadError(formatAppError(rpcErr, "Could not load MCQs."));
+          return;
+        }
         const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
         setTotal(payload.total ?? 0);
         setItems(Array.isArray(payload.items) ? payload.items : []);
+      } catch (err) {
+        if (reqId === requestSeqRef.current) {
+          setLoadError(formatAppError(err, "Could not load MCQs."));
+        }
       } finally {
         if (reqId === requestSeqRef.current) {
           setLoading(false);
@@ -123,6 +134,22 @@ export function AdminMcqBankWorkspace({
       </div>
 
       <AdminMcqSubnav />
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui text-sindoor font-medium flex items-center justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setLoadError(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {banner && (
         <div className="rounded-sm border border-sabz-border bg-sabz-tint px-4 py-2.5 text-caption font-ui text-sabz font-medium flex items-center justify-between">

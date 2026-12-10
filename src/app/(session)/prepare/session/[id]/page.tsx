@@ -26,16 +26,19 @@ async function PrepareSessionLoader({ params }: PrepareSessionPageProps) {
     redirect(`/login?next=${encodeURIComponent(`/prepare/session/${id}`)}`);
   }
 
-  const data = await getSessionPageData(id);
-  if (!data || data.session.mode !== "prepare") {
+  const res = await getSessionPageData(id);
+  if (res.status === "revoked") {
+    redirect("/my-jobs");
+  }
+  if (res.status !== "ok" || res.session.mode !== "prepare") {
     notFound();
   }
 
-  if (data.session.status !== "active") {
+  if (res.session.status !== "active") {
     redirect(`/prepare/session/${id}/summary`);
   }
 
-  return <PrepareRunner session={data.session} job={data.job} />;
+  return <PrepareRunner session={res.session} job={res.job} />;
 }
 
 export default function PrepareSessionPage({ params }: PrepareSessionPageProps) {

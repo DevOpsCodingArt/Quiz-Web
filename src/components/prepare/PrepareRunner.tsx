@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { classifyError, type AppErrorKind } from "@/lib/errors/mapError";
 import type {
   AnswerConfidence,
   PrepareReveal,
@@ -45,6 +46,7 @@ export function PrepareRunner({ session, job }: PrepareRunnerProps) {
     timeMs: number;
     confidence: AnswerConfidence | null;
     message: string;
+    kind: AppErrorKind;
   } | null>(null);
 
   const [confidence, setConfidence] = useState<AnswerConfidence | null>(null);
@@ -183,15 +185,17 @@ export function PrepareRunner({ session, job }: PrepareRunnerProps) {
           );
         }
       } catch (err) {
+        const classified = classifyError(
+          err,
+          "Connection dropped — tap to retry reveal."
+        );
         setRetryState({
           seqNo,
           key: optionKey,
           timeMs: elapsedMs,
           confidence: conf,
-          message:
-            err instanceof Error
-              ? err.message
-              : "Connection dropped — tap to retry reveal.",
+          message: classified.message,
+          kind: classified.kind,
         });
       } finally {
         setChecking(false);
@@ -501,30 +505,46 @@ export function PrepareRunner({ session, job }: PrepareRunnerProps) {
             })}
           </div>
 
-          {/* Offline Retry Pill */}
+          {/* Error / Access / Offline Retry Pill */}
           {retryState && (
             <div
               role="alert"
-              className="rounded-sm border border-turmeric-border bg-turmeric-tint px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-caption font-ui text-ink"
+              className={`rounded-sm border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-caption font-ui ${
+                retryState.kind === "revoked" || retryState.kind === "auth"
+                  ? "border-sindoor-border bg-sindoor-tint text-sindoor"
+                  : "border-turmeric-border bg-turmeric-tint text-ink"
+              }`}
             >
-              <span>
-                Connection issue ({retryState.message}). Your selection is kept.
-              </span>
-              <Button
-                variant="lapis"
-                size="sm"
-                onClick={() =>
-                  void submitAnswer(
-                    retryState.seqNo,
-                    retryState.key,
-                    retryState.timeMs,
-                    retryState.confidence
-                  )
-                }
-                disabled={checking}
-              >
-                Retry Reveal
-              </Button>
+              <span>{retryState.message}</span>
+              {retryState.kind === "revoked" ? (
+                <Button href="/my-jobs" variant="lapis" size="sm">
+                  Return to My Jobs →
+                </Button>
+              ) : retryState.kind === "auth" ? (
+                <Button
+                  href={`/login?next=${encodeURIComponent(`/prepare/session/${session.session_id}`)}`}
+                  variant="lapis"
+                  size="sm"
+                >
+                  Sign In Again →
+                </Button>
+              ) : (
+                <Button
+                  variant="lapis"
+                  size="sm"
+                  onClick={() =>
+                    void submitAnswer(
+                      retryState.seqNo,
+                      retryState.key,
+                      retryState.timeMs,
+                      retryState.confidence
+                    )
+                  }
+                  disabled={checking}
+                >
+                  Retry Reveal
+                </Button>
+              )}
             </div>
           )}
 

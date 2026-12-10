@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { AdminWhoAmI } from "@/lib/types/admin";
 import { AdminMcqSubnav } from "@/components/admin/AdminMcqSubnav";
 import { FixMcqKeyModal } from "@/components/admin/FixMcqKeyModal";
@@ -45,25 +46,33 @@ export function AdminReportsWorkspace({
   const [total, setTotal] = useState(initialTotal);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fixTarget, setFixTarget] = useState<StaffReportRow | null>(null);
 
   const loadReports = useCallback(
     async (nextStatus: "open" | "resolved" | "dismissed") => {
       setLoading(true);
+      setErrorMsg(null);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc("staff_list_reports", {
+        const { data, error: rpcErr } = await supabase.rpc("staff_list_reports", {
           p_status: nextStatus,
           p_exam_id: null,
           p_limit: 50,
           p_offset: 0,
         });
+        if (rpcErr) {
+          setErrorMsg(formatAppError(rpcErr, "Could not load MCQ reports."));
+          return;
+        }
         const payload = (data ?? {}) as {
           total?: number;
           reports?: StaffReportRow[];
         };
         setTotal(payload.total ?? 0);
         setReports(Array.isArray(payload.reports) ? payload.reports : []);
+      } catch (err) {
+        setErrorMsg(formatAppError(err, "Could not load MCQ reports."));
       } finally {
         setLoading(false);
       }
@@ -75,18 +84,25 @@ export function AdminReportsWorkspace({
     reportId: number,
     nextStatus: "resolved" | "dismissed"
   ) {
-    const supabase = createSupabaseBrowserClient();
-    const { error } = await supabase.rpc("staff_resolve_report", {
-      p_report_id: reportId,
-      p_status: nextStatus,
-      p_resolution_note:
-        nextStatus === "resolved"
-          ? "Reviewed and verified by content team."
-          : "Dismissed after verification.",
-    });
-    if (!error) {
+    setErrorMsg(null);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.rpc("staff_resolve_report", {
+        p_report_id: reportId,
+        p_status: nextStatus,
+        p_resolution_note:
+          nextStatus === "resolved"
+            ? "Reviewed and verified by content team."
+            : "Dismissed after verification.",
+      });
+      if (error) {
+        setErrorMsg(formatAppError(error, "Could not update report status."));
+        return;
+      }
       setBanner(`Report #${reportId} marked ${nextStatus}.`);
       await loadReports(status);
+    } catch (err) {
+      setErrorMsg(formatAppError(err, "Could not update report status."));
     }
   }
 
@@ -102,6 +118,22 @@ export function AdminReportsWorkspace({
       </div>
 
       <AdminMcqSubnav />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui text-sindoor font-medium flex items-center justify-between"
+        >
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {banner && (
         <div className="rounded-sm border border-sabz-border bg-sabz-tint px-4 py-2.5 text-caption text-sabz font-medium flex justify-between">

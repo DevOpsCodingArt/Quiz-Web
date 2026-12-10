@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { JobProgressPayload } from "@/lib/types/candidate";
 import type { SessionOption } from "@/lib/types/session";
 import { OmrOptionRow } from "@/components/quiz/OmrOptionRow";
@@ -119,9 +120,7 @@ export function JobBankWorkspace({
         setItems(Array.isArray(payload.items) ? payload.items : []);
       } catch (err) {
         if (seq !== requestSeqRef.current) return;
-        setError(
-          err instanceof Error ? err.message : "Could not load Question Bank."
-        );
+        setError(formatAppError(err, "Could not load Question Bank."));
       } finally {
         if (seq === requestSeqRef.current) {
           setLoading(false);

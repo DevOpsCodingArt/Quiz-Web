@@ -29,16 +29,19 @@ async function PrepareSummaryLoader({ params }: PrepareSummaryPageProps) {
     );
   }
 
-  const data = await getPrepareSummaryData(id);
-  if (!data || data.review.mode !== "prepare") {
+  const res = await getPrepareSummaryData(id);
+  if (res.status === "revoked") {
+    redirect("/my-jobs");
+  }
+  if (res.status !== "ok" || res.review.mode !== "prepare") {
     notFound();
   }
 
   return (
     <PrepareSummaryView
-      summary={data.summary}
-      review={data.review}
-      job={data.job}
+      summary={res.summary}
+      review={res.review}
+      job={res.job}
     />
   );
 }

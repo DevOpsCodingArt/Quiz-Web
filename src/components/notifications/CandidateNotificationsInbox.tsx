@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import {
   NOTIFICATION_KIND_LABEL,
   formatNotifTimePkt,
@@ -39,6 +40,7 @@ export function CandidateNotificationsInbox({
   const [total, setTotal] = useState(initialPayload.total);
   const [hasMore, setHasMore] = useState(initialPayload.has_more);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function fetchPage(
     nextFilter: NotificationFilterTab,
@@ -46,13 +48,19 @@ export function CandidateNotificationsInbox({
     append: boolean
   ) {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.rpc("get_my_notifications", {
+      const { data, error: rpcErr } = await supabase.rpc("get_my_notifications", {
         p_limit: PAGE_SIZE,
         p_offset: offset,
         p_filter: nextFilter,
       });
+
+      if (rpcErr) {
+        setErrorMsg(formatAppError(rpcErr, "Could not load notifications."));
+        return;
+      }
 
       if (data && typeof data === "object") {
         const parsed = data as MyNotificationsPayload;
@@ -65,6 +73,8 @@ export function CandidateNotificationsInbox({
           new CustomEvent("tayyari:notif-updated", { detail: parsed })
         );
       }
+    } catch (err) {
+      setErrorMsg(formatAppError(err, "Could not load notifications."));
     } finally {
       setLoading(false);
     }
@@ -76,6 +86,8 @@ export function CandidateNotificationsInbox({
   }
 
   async function handleMarkRead(item: NotificationItem, clicked = false) {
+    const prevItems = items;
+    const prevUnread = unreadCount;
     if (!item.is_read) {
       setItems((prev) =>
         prev.map((it) =>
@@ -84,22 +96,38 @@ export function CandidateNotificationsInbox({
       );
       setUnreadCount((c) => Math.max(0, c - 1));
     }
-    const supabase = createSupabaseBrowserClient();
-    await supabase.rpc("mark_notification_read", {
-      p_source: item.source,
-      p_id: item.raw_id,
-      p_clicked: clicked,
-    });
-    window.dispatchEvent(new Event("tayyari:notif-refresh"));
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error: rpcErr } = await supabase.rpc("mark_notification_read", {
+        p_source: item.source,
+        p_id: item.raw_id,
+        p_clicked: clicked,
+      });
+      if (rpcErr) throw rpcErr;
+      window.dispatchEvent(new Event("tayyari:notif-refresh"));
+    } catch (err) {
+      setItems(prevItems);
+      setUnreadCount(prevUnread);
+      setErrorMsg(formatAppError(err, "Could not mark notification as read."));
+    }
   }
 
   async function handleMarkAllRead() {
     if (unreadCount === 0) return;
+    const prevItems = items;
+    const prevUnread = unreadCount;
     setItems((prev) => prev.map((it) => ({ ...it, is_read: true })));
     setUnreadCount(0);
-    const supabase = createSupabaseBrowserClient();
-    await supabase.rpc("mark_all_notifications_read");
-    window.dispatchEvent(new Event("tayyari:notif-refresh"));
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error: rpcErr } = await supabase.rpc("mark_all_notifications_read");
+      if (rpcErr) throw rpcErr;
+      window.dispatchEvent(new Event("tayyari:notif-refresh"));
+    } catch (err) {
+      setItems(prevItems);
+      setUnreadCount(prevUnread);
+      setErrorMsg(formatAppError(err, "Could not mark all notifications as read."));
+    }
   }
 
   return (
@@ -121,6 +149,22 @@ export function CandidateNotificationsInbox({
           </Button>
         )}
       </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui font-semibold text-sindoor flex items-center justify-between gap-2"
+        >
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Category Index Tabs */}
       <div className="flex items-center gap-1 border-b border-rule overflow-x-auto">

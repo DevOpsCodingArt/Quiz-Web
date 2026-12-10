@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { AppRole } from "@/lib/auth/session";
 import type { StaffExamRow } from "@/lib/types/admin";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import {
   AUDIENCE_LABEL,
   NOTIFICATION_KIND_LABEL,
@@ -99,15 +100,24 @@ export function NotificationComposerForm({
       setSearchingUsers(true);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc(
+        const { data, error: searchErr } = await supabase.rpc(
           "admin_search_notification_recipients",
           {
             p_query: userSearch.trim(),
             p_limit: 12,
           }
         );
-        if (active && Array.isArray(data)) {
+        if (!active) return;
+        if (searchErr) {
+          setError(formatAppError(searchErr, "Could not search recipients."));
+          return;
+        }
+        if (Array.isArray(data)) {
           setUserResults(data as RecipientOption[]);
+        }
+      } catch (err) {
+        if (active) {
+          setError(formatAppError(err, "Could not search recipients."));
         }
       } finally {
         if (active) setSearchingUsers(false);
@@ -134,7 +144,7 @@ export function NotificationComposerForm({
       setPreviewBusy(true);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc(
+        const { data, error: previewErr } = await supabase.rpc(
           "admin_preview_notification_audience",
           {
             p_audience_type: audienceType,
@@ -143,8 +153,17 @@ export function NotificationComposerForm({
             p_target_role: audienceType === "role" ? targetRole : null,
           }
         );
-        if (active && data && typeof data === "object") {
+        if (!active) return;
+        if (previewErr) {
+          setError(formatAppError(previewErr, "Could not preview recipient count."));
+          return;
+        }
+        if (data && typeof data === "object") {
           setPreview(data as AudiencePreview);
+        }
+      } catch (err) {
+        if (active) {
+          setError(formatAppError(err, "Could not preview recipient count."));
         }
       } finally {
         if (active) setPreviewBusy(false);

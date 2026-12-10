@@ -10,7 +10,8 @@ interface RevalidateBody {
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,120}$/;
 
 export async function POST(request: Request) {
-  const supabase = await createSupabaseServerClient();
+  try {
+    const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json(
       { error: "Supabase client unavailable." },
@@ -43,5 +44,11 @@ export async function POST(request: Request) {
     revalidatePath(`/jobs/${slug}`);
   }
 
-  return NextResponse.json({ ok: true, slug: slug || null });
+    return NextResponse.json({ ok: true, slug: slug || null });
+  } catch {
+    return NextResponse.json(
+      { error: "Unexpected error while revalidating catalog cache." },
+      { status: 500 }
+    );
+  }
 }

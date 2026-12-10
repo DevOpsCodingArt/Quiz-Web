@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { classifyError, formatAppError } from "@/lib/errors/mapError";
 import type {
   SessionItemState,
   SessionJobMeta,
@@ -46,12 +47,17 @@ export function MockExamHall({ session, job }: MockExamHallProps) {
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [accessNotice, setAccessNotice] = useState<{
+    kind: "revoked" | "auth";
+    message: string;
+  } | null>(null);
 
   const itemsRef = useRef<SessionItemState[]>(items);
   const currentIdxRef = useRef<number>(currentIdx);
   const dirtySeqsRef = useRef<Set<number>>(new Set());
   const questionStartRef = useRef<number>(0);
   const submittingRef = useRef<boolean>(false);
+  const accessBlockedRef = useRef<boolean>(false);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -100,7 +106,7 @@ export function MockExamHall({ session, job }: MockExamHallProps) {
 
   const flushDraft = useCallback(
     async (forceAll = false) => {
-      if (submittingRef.current) return;
+      if (submittingRef.current || accessBlockedRef.current) return;
       const snapshot = itemsRef.current;
       const payload = buildPayload(snapshot, !forceAll);
       if (payload.length === 0) return;
@@ -125,6 +131,16 @@ export function MockExamHall({ session, job }: MockExamHallProps) {
             error.message?.includes("mock_already_submitted") ||
             error.message?.includes("mock_time_expired")
           ) {
+            return;
+          }
+          const classified = classifyError(error);
+          if (classified.kind === "revoked" || classified.kind === "auth") {
+            accessBlockedRef.current = true;
+            setAccessNotice({
+              kind: classified.kind,
+              message: classified.message,
+            });
+            setSyncState("offline");
             return;
           }
           throw error;
@@ -254,12 +270,16 @@ export function MockExamHall({ session, job }: MockExamHallProps) {
     } catch (err) {
       submittingRef.current = false;
       setSubmitting(false);
-      setSubmitModalOpen(true);
-      setSubmitError(
-        err instanceof Error
-          ? err.message
-          : "Submission failed — check connection and try again."
+      const classified = classifyError(
+        err,
+        "Submission failed — check connection and try again."
       );
+      if (classified.kind === "revoked" || classified.kind === "auth") {
+        accessBlockedRef.current = true;
+        setAccessNotice({ kind: classified.kind, message: classified.message });
+      }
+      setSubmitModalOpen(true);
+      setSubmitError(formatAppError(err, "Submission failed — check connection and try again."));
     }
   }, [accumulateCurrentTime, buildPayload, router, session.session_id, storageKey]);
 
@@ -425,7 +445,28 @@ export function MockExamHall({ session, job }: MockExamHallProps) {
       </header>
 
       {/* Main 70 / 30 Exam Hall Split */}
-      <main className="flex-1 mx-auto w-full max-w-app px-3 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 mx-auto w-full max-w-app px-3 sm:px-6 py-6 sm:py-8 space-y-4">
+        {accessNotice && (
+          <div
+            role="alert"
+            className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-ui font-ui text-sindoor"
+          >
+            <span>{accessNotice.message}</span>
+            <Button
+              href={
+                accessNotice.kind === "auth"
+                  ? `/login?next=${encodeURIComponent(`/mock/${session.session_id}`)}`
+                  : "/my-jobs"
+              }
+              variant="lapis"
+              size="sm"
+            >
+              {accessNotice.kind === "auth"
+                ? "Sign In Again →"
+                : "Return to My Jobs →"}
+            </Button>
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left 70% — Ruled Exam Sheet */}
           <div className="lg:col-span-8 space-y-4">

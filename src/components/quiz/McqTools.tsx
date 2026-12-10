@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { ReportReason } from "@/lib/types/session";
 import { Button } from "@/components/ui/Button";
 
@@ -102,9 +103,7 @@ export function McqTools({
       setReportDetails("");
     } catch (err) {
       setReportStatus("error");
-      setReportError(
-        err instanceof Error ? err.message : "Could not submit report."
-      );
+      setReportError(formatAppError(err, "Could not submit report."));
     }
   }
 

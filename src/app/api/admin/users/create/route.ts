@@ -26,7 +26,8 @@ const VALID_ROLES = new Set(["candidate", "moderator", "support", "superadmin"])
 const VALID_MODES = new Set(["no_jobs", "free_full_access", "paid_pass"]);
 
 export async function POST(request: Request) {
-  const supabase = await createSupabaseServerClient();
+  try {
+    const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json(
       { error: "Supabase client unavailable." },
@@ -155,13 +156,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: provErr.message }, { status: 400 });
   }
 
-  return NextResponse.json({
-    ok: true,
-    user_id: newUserId,
-    email,
-    username,
-    role,
-    access_mode: accessMode,
-    provisioned,
-  });
+    return NextResponse.json({
+      ok: true,
+      user_id: newUserId,
+      email,
+      username,
+      role,
+      access_mode: accessMode,
+      provisioned,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Unexpected error while provisioning user account." },
+      { status: 500 }
+    );
+  }
 }

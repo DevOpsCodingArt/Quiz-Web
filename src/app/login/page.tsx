@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 interface LoginPageProps {
-  searchParams: Promise<{ job?: string; next?: string }>;
+  searchParams: Promise<{ job?: string; next?: string; error?: string }>;
 }
 
 async function LoginCardWithParams({ searchParams }: LoginPageProps) {
@@ -39,7 +39,11 @@ async function LoginCardWithParams({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <LoginCard selectedJobSlug={params.job} redirectTo={params.next} />
+    <LoginCard
+      selectedJobSlug={params.job}
+      redirectTo={params.next}
+      initialError={params.error}
+    />
   );
 }
 

@@ -13,7 +13,8 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
-  const supabase = await createSupabaseServerClient();
+  try {
+    const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json(
       { error: "Supabase client unavailable." },
@@ -89,15 +90,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: updErr.message }, { status: 400 });
   }
 
-  // Record password reset in admin_audit_log (non-blocking)
-  await supabase.rpc("admin_log_password_reset", {
-    p_target_user_id: targetProfile.id,
-  });
+    // Record password reset in admin_audit_log (non-blocking)
+    try {
+      await supabase.rpc("admin_log_password_reset", {
+        p_target_user_id: targetProfile.id,
+      });
+    } catch {
+      // Audit logging must not mask a completed password reset
+    }
 
-  return NextResponse.json({
-    ok: true,
-    user_id: targetProfile.id,
-    email: targetProfile.email,
-    username: targetProfile.username,
-  });
+    return NextResponse.json({
+      ok: true,
+      user_id: targetProfile.id,
+      email: targetProfile.email,
+      username: targetProfile.username,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Unexpected error while resetting password." },
+      { status: 500 }
+    );
+  }
 }

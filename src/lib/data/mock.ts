@@ -196,6 +196,7 @@ export async function getMockResultData(
 ): Promise<
   | { status: "ok"; data: MockResultData }
   | { status: "unsubmitted" }
+  | { status: "revoked" }
   | { status: "not_found" }
 > {
   const supabase = await createSupabaseServerClient();
@@ -209,6 +210,9 @@ export async function getMockResultData(
   if (revErr) {
     if (revErr.message?.includes("forbidden_review_before_submit")) {
       return { status: "unsubmitted" };
+    }
+    if (revErr.message?.includes("job_access_revoked")) {
+      return { status: "revoked" };
     }
     return { status: "not_found" };
   }

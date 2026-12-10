@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { AdminWhoAmI, StaffExamRow } from "@/lib/types/admin";
 import { AdminMcqSubnav } from "@/components/admin/AdminMcqSubnav";
 import { FixMcqKeyModal } from "@/components/admin/FixMcqKeyModal";
@@ -44,6 +45,7 @@ export function AdminPsychometricsWorkspace({
   const [total, setTotal] = useState(initialTotal);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fixTarget, setFixTarget] = useState<PsychometricRow | null>(null);
 
   const loadData = useCallback(async (ex: number, suspect: boolean) => {
@@ -53,20 +55,32 @@ export function AdminPsychometricsWorkspace({
       return;
     }
     setLoading(true);
+    setErrorMsg(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.rpc("admin_list_item_psychometrics", {
-        p_exam_id: ex,
-        p_suspect_only: suspect,
-        p_limit: 50,
-        p_offset: 0,
-      });
+      const { data, error: rpcErr } = await supabase.rpc(
+        "admin_list_item_psychometrics",
+        {
+          p_exam_id: ex,
+          p_suspect_only: suspect,
+          p_limit: 50,
+          p_offset: 0,
+        }
+      );
+      if (rpcErr) {
+        setErrorMsg(
+          formatAppError(rpcErr, "Could not load item psychometrics.")
+        );
+        return;
+      }
       const payload = (data ?? {}) as {
         total?: number;
         items?: PsychometricRow[];
       };
       setTotal(payload.total ?? 0);
       setItems(Array.isArray(payload.items) ? payload.items : []);
+    } catch (err) {
+      setErrorMsg(formatAppError(err, "Could not load item psychometrics."));
     } finally {
       setLoading(false);
     }
@@ -85,6 +99,22 @@ export function AdminPsychometricsWorkspace({
       </div>
 
       <AdminMcqSubnav />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui text-sindoor font-medium flex items-center justify-between"
+        >
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {banner && (
         <div className="rounded-sm border border-sabz-border bg-sabz-tint px-4 py-2.5 text-caption text-sabz font-medium flex justify-between">

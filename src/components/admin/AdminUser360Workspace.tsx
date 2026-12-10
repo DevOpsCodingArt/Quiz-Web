@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { AppRole } from "@/lib/auth/session";
 import type {
   AdminUser360Payload,
@@ -126,20 +127,33 @@ export function AdminUser360Workspace({
   const [govReason, setGovReason] = useState("");
   const [govBusy, setGovBusy] = useState(false);
   const [govError, setGovError] = useState<string | null>(null);
+  const [viewError, setViewError] = useState<string | null>(null);
   const examReqSeqRef = useRef(0);
 
   async function selectExam(examId: number) {
     const seq = ++examReqSeqRef.current;
     setSelectedExamId(examId);
     setLoadingJob(true);
+    setViewError(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.rpc("admin_get_user_job_progress", {
-        p_user_id: profile.id,
-        p_exam_id: examId,
-      });
+      const { data, error: rpcErr } = await supabase.rpc(
+        "admin_get_user_job_progress",
+        {
+          p_user_id: profile.id,
+          p_exam_id: examId,
+        }
+      );
       if (seq !== examReqSeqRef.current) return;
+      if (rpcErr) {
+        setViewError(formatAppError(rpcErr, "Could not load candidate job progress."));
+        return;
+      }
       if (data) setJobProgress(data as AdminUserJobProgressPayload);
+    } catch (err) {
+      if (seq === examReqSeqRef.current) {
+        setViewError(formatAppError(err, "Could not load candidate job progress."));
+      }
     } finally {
       if (seq === examReqSeqRef.current) {
         setLoadingJob(false);
@@ -151,18 +165,28 @@ export function AdminUser360Workspace({
     setActiveTab("sessions");
     if (sessionsLoaded) return;
     setSessionsLoading(true);
+    setViewError(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.rpc("admin_list_user_sessions", {
-        p_user_id: profile.id,
-        p_exam_id: null,
-        p_mode: null,
-        p_limit: 50,
-        p_offset: 0,
-      });
+      const { data, error: rpcErr } = await supabase.rpc(
+        "admin_list_user_sessions",
+        {
+          p_user_id: profile.id,
+          p_exam_id: null,
+          p_mode: null,
+          p_limit: 50,
+          p_offset: 0,
+        }
+      );
+      if (rpcErr) {
+        setViewError(formatAppError(rpcErr, "Could not load candidate sessions."));
+        return;
+      }
       const payload = data as { sessions?: AdminSessionRow[] };
       setSessions(Array.isArray(payload?.sessions) ? payload.sessions : []);
       setSessionsLoaded(true);
+    } catch (err) {
+      setViewError(formatAppError(err, "Could not load candidate sessions."));
     } finally {
       setSessionsLoading(false);
     }
@@ -170,12 +194,22 @@ export function AdminUser360Workspace({
 
   async function inspectSession(sessionId: string) {
     setForensicLoading(true);
+    setViewError(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.rpc("admin_get_session_detail", {
-        p_session_id: sessionId,
-      });
+      const { data, error: rpcErr } = await supabase.rpc(
+        "admin_get_session_detail",
+        {
+          p_session_id: sessionId,
+        }
+      );
+      if (rpcErr) {
+        setViewError(formatAppError(rpcErr, "Could not load forensic session paper."));
+        return;
+      }
       if (data) setForensic(data as ForensicSessionDetail);
+    } catch (err) {
+      setViewError(formatAppError(err, "Could not load forensic session paper."));
     } finally {
       setForensicLoading(false);
     }
@@ -407,6 +441,22 @@ export function AdminUser360Workspace({
           )
         </button>
       </div>
+
+      {viewError && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui text-sindoor font-medium flex items-center justify-between"
+        >
+          <span>{viewError}</span>
+          <button
+            type="button"
+            onClick={() => setViewError(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Tab 1: Exact Candidate Dashboard Mirror + Admin Diagnostics */}
       {activeTab === "progress" && (

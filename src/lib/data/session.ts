@@ -103,49 +103,77 @@ async function fetchSessionJobMeta(examId: number): Promise<SessionJobMeta | nul
   };
 }
 
-export async function getSessionPageData(sessionId: string): Promise<{
-  session: SessionStatePayload;
-  job: SessionJobMeta;
-} | null> {
+export async function getSessionPageData(sessionId: string): Promise<
+  | {
+      status: "ok";
+      session: SessionStatePayload;
+      job: SessionJobMeta;
+    }
+  | { status: "revoked" }
+  | { status: "not_found" }
+> {
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
+  if (!supabase) return { status: "not_found" };
 
   const { data, error } = await supabase.rpc("get_session_state", {
     p_session_id: sessionId,
   });
-  if (error || !data) return null;
+  if (error) {
+    if (error.message?.includes("job_access_revoked")) {
+      return { status: "revoked" };
+    }
+    return { status: "not_found" };
+  }
+  if (!data) return { status: "not_found" };
 
   const session = data as SessionStatePayload;
   const job = await fetchSessionJobMeta(session.exam_id);
-  if (!job) return null;
+  if (!job) return { status: "not_found" };
 
-  return { session, job };
+  return { status: "ok", session, job };
 }
 
-export async function getPrepareSummaryData(sessionId: string): Promise<{
-  summary: PrepareSummaryPayload;
-  review: SessionReviewPayload;
-  job: SessionJobMeta;
-} | null> {
+export async function getPrepareSummaryData(sessionId: string): Promise<
+  | {
+      status: "ok";
+      summary: PrepareSummaryPayload;
+      review: SessionReviewPayload;
+      job: SessionJobMeta;
+    }
+  | { status: "revoked" }
+  | { status: "not_found" }
+> {
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
+  if (!supabase) return { status: "not_found" };
 
   const { data: summaryRaw, error: sumErr } = await supabase.rpc(
     "finish_prepare_session",
     { p_session_id: sessionId }
   );
-  if (sumErr || !summaryRaw) return null;
+  if (sumErr) {
+    if (sumErr.message?.includes("job_access_revoked")) {
+      return { status: "revoked" };
+    }
+    return { status: "not_found" };
+  }
+  if (!summaryRaw) return { status: "not_found" };
 
   const { data: reviewRaw, error: revErr } = await supabase.rpc(
     "get_session_review",
     { p_session_id: sessionId, p_filter: "all" }
   );
-  if (revErr || !reviewRaw) return null;
+  if (revErr) {
+    if (revErr.message?.includes("job_access_revoked")) {
+      return { status: "revoked" };
+    }
+    return { status: "not_found" };
+  }
+  if (!reviewRaw) return { status: "not_found" };
 
   const summary = summaryRaw as PrepareSummaryPayload;
   const review = reviewRaw as SessionReviewPayload;
   const job = await fetchSessionJobMeta(review.exam_id);
-  if (!job) return null;
+  if (!job) return { status: "not_found" };
 
-  return { summary, review, job };
+  return { status: "ok", summary, review, job };
 }

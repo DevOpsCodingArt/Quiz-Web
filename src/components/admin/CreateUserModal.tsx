@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { generateTempPassword } from "@/lib/security/passwords";
+import { formatAppError, safeReadJson } from "@/lib/errors/mapError";
 import type { StaffExamRow } from "@/lib/types/admin";
 
 interface CreateUserModalProps {
@@ -149,14 +150,14 @@ export function CreateUserModal({
           reason: reason.trim(),
         }),
       });
-      const data = (await res.json()) as {
+      const data = await safeReadJson<{
         error?: string;
         user_id?: string;
         email?: string;
         username?: string;
-      };
-      if (!res.ok || !data.user_id) {
-        throw new Error(data.error || "Could not create user.");
+      }>(res);
+      if (!res.ok || !data?.user_id) {
+        throw new Error(data?.error || "Could not create user.");
       }
 
       setCreatedCreds({
@@ -171,7 +172,7 @@ export function CreateUserModal({
         username: data.username || username,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create user.");
+      setError(formatAppError(err, "Failed to create user."));
     } finally {
       setBusy(false);
     }

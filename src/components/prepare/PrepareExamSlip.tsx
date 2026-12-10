@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { PrepareSetupData } from "@/lib/data/session";
 import type { PoolMode, PreparePoolCounts, TimeMode } from "@/lib/types/session";
 import { Button } from "@/components/ui/Button";
@@ -227,9 +228,7 @@ export function PrepareExamSlip({
 
       router.push(`/prepare/session/${data.session_id}`);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not create session."
-      );
+      setError(formatAppError(err, "Could not create session."));
       setStarting(false);
     }
   }

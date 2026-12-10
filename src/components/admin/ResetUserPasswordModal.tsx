@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
-import { generateTempPassword } from "@/lib/security/passwords";
+import {
+  generateTempPassword,
+  validatePassword,
+} from "@/lib/security/passwords";
+import { formatAppError, safeReadJson } from "@/lib/errors/mapError";
 
 interface ResetUserPasswordModalProps {
   open: boolean;
@@ -42,8 +46,9 @@ export function ResetUserPasswordModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const passwordErr = validatePassword(password);
+    if (passwordErr) {
+      setError(passwordErr);
       return;
     }
 
@@ -58,19 +63,17 @@ export function ResetUserPasswordModal({
           password,
         }),
       });
-      const data = (await res.json()) as { error?: string; email?: string };
+      const data = await safeReadJson<{ error?: string; email?: string }>(res);
       if (!res.ok) {
-        throw new Error(data.error || "Failed to reset password.");
+        throw new Error(data?.error || "Failed to reset password.");
       }
       setDoneCreds({
-        email: data.email || targetUser.email,
+        email: data?.email || targetUser.email,
         password,
       });
       onReset(`Updated login password for @${targetUser.username}.`);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not reset password."
-      );
+      setError(formatAppError(err, "Could not reset password."));
     } finally {
       setSaving(false);
     }
@@ -79,9 +82,13 @@ export function ResetUserPasswordModal({
   async function copyCredentials() {
     if (!doneCreds) return;
     const text = `Email: ${doneCreds.email}\nNew Temporary Password: ${doneCreds.password}\nSign in at: /login (change password on /profile)`;
-    await navigator.clipboard?.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard?.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
   }
 
   return (

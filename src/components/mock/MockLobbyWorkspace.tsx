@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { MockLobbyData } from "@/lib/data/mock";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
@@ -90,9 +91,7 @@ export function MockLobbyWorkspace({ lobby }: MockLobbyWorkspaceProps) {
 
       router.push(`/mock/${data.session_id}`);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not create mock session."
-      );
+      setError(formatAppError(err, "Could not create mock session."));
       setStarting(false);
     }
   }

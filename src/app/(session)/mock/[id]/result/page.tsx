@@ -32,6 +32,9 @@ async function MockResultLoader({ params }: MockResultPageProps) {
     account.fullName || account.username || "Candidate"
   );
 
+  if (res.status === "revoked") {
+    redirect("/my-jobs");
+  }
   if (res.status === "unsubmitted") {
     redirect(`/mock/${id}`);
   }

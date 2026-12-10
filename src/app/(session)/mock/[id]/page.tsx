@@ -27,19 +27,22 @@ async function MockSessionLoader({ params }: MockSessionPageProps) {
     redirect(`/login?next=${encodeURIComponent(`/mock/${id}`)}`);
   }
 
-  const data = await getSessionPageData(id);
+  const res = await getSessionPageData(id);
+  if (res.status === "revoked") {
+    redirect("/my-jobs");
+  }
   if (
-    !data ||
-    (data.session.mode !== "mock_full" && data.session.mode !== "mock_mini")
+    res.status !== "ok" ||
+    (res.session.mode !== "mock_full" && res.session.mode !== "mock_mini")
   ) {
     notFound();
   }
 
-  if (data.session.status !== "active" || data.session.submitted_at !== null) {
+  if (res.session.status !== "active" || res.session.submitted_at !== null) {
     redirect(`/mock/${id}/result`);
   }
 
-  return <MockExamHall session={data.session} job={data.job} />;
+  return <MockExamHall session={res.session} job={res.job} />;
 }
 
 export default function MockSessionPage({ params }: MockSessionPageProps) {

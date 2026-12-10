@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import { InkProgressBar } from "@/components/ui/InkProgressBar";
 import { Button } from "@/components/ui/Button";
 import {
@@ -160,6 +161,7 @@ export function AdminAuditLogWorkspace({
   const [actionFilter, setActionFilter] = useState("");
   const [logsPage, setLogsPage] = useState(0);
   const [logsLoading, setLogsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadActivity = useCallback(
     async (opts: {
@@ -169,21 +171,35 @@ export function AdminAuditLogWorkspace({
       p: number;
     }) => {
       setEventsLoading(true);
+      setLoadError(null);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc("admin_list_user_activity", {
-          p_user_id: opts.userId,
-          p_event_type: opts.type || null,
-          p_query: opts.q.trim(),
-          p_limit: PAGE_SIZE,
-          p_offset: opts.p * PAGE_SIZE,
-        });
+        const { data, error: rpcErr } = await supabase.rpc(
+          "admin_list_user_activity",
+          {
+            p_user_id: opts.userId,
+            p_event_type: opts.type || null,
+            p_query: opts.q.trim(),
+            p_limit: PAGE_SIZE,
+            p_offset: opts.p * PAGE_SIZE,
+          }
+        );
+        if (rpcErr) {
+          setLoadError(
+            formatAppError(rpcErr, "Could not load candidate activity events.")
+          );
+          return;
+        }
         const payload = (data ?? {}) as {
           total?: number;
           events?: UserActivityRow[];
         };
         setEventsTotal(payload.total ?? 0);
         setEvents(Array.isArray(payload.events) ? payload.events : []);
+      } catch (err) {
+        setLoadError(
+          formatAppError(err, "Could not load candidate activity events.")
+        );
       } finally {
         setEventsLoading(false);
       }
@@ -193,18 +209,28 @@ export function AdminAuditLogWorkspace({
 
   const loadStaffLogs = useCallback(async (action: string, p: number) => {
     setLogsLoading(true);
+    setLoadError(null);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { data } = await supabase.rpc("admin_list_audit_logs", {
-        p_actor_id: null,
-        p_target_user_id: null,
-        p_action: action.trim() || null,
-        p_limit: PAGE_SIZE,
-        p_offset: p * PAGE_SIZE,
-      });
+      const { data, error: rpcErr } = await supabase.rpc(
+        "admin_list_audit_logs",
+        {
+          p_actor_id: null,
+          p_target_user_id: null,
+          p_action: action.trim() || null,
+          p_limit: PAGE_SIZE,
+          p_offset: p * PAGE_SIZE,
+        }
+      );
+      if (rpcErr) {
+        setLoadError(formatAppError(rpcErr, "Could not load staff audit logs."));
+        return;
+      }
       const payload = (data ?? {}) as { total?: number; logs?: AuditLogRow[] };
       setLogsTotal(payload.total ?? 0);
       setLogs(Array.isArray(payload.logs) ? payload.logs : []);
+    } catch (err) {
+      setLoadError(formatAppError(err, "Could not load staff audit logs."));
     } finally {
       setLogsLoading(false);
     }
@@ -260,6 +286,22 @@ export function AdminAuditLogWorkspace({
           </span>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui text-sindoor font-medium flex items-center justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setLoadError(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* 3 Control Room Tabs */}
       <div className="flex items-center gap-1 border-b border-rule overflow-x-auto">

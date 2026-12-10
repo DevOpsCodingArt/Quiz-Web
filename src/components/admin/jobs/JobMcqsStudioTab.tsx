@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type { AdminWhoAmI, StaffExamRow } from "@/lib/types/admin";
 import { McqEditorModal, type StaffMcqRow } from "@/components/admin/McqEditorModal";
 import { FixMcqKeyModal } from "@/components/admin/FixMcqKeyModal";
@@ -194,6 +195,7 @@ export function JobMcqsStudioTab({
   const [bulkText, setBulkText] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkErr, setBulkErr] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const requestSeqRef = useRef(0);
 
   const loadMcqs = useCallback(
@@ -206,9 +208,10 @@ export function JobMcqsStudioTab({
     }) => {
       const seq = ++requestSeqRef.current;
       setLoading(true);
+      setLoadError(null);
       try {
         const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase.rpc("staff_list_mcqs", {
+        const { data, error: rpcErr } = await supabase.rpc("staff_list_mcqs", {
           p_exam_id: exam.id,
           p_subject_id: opts.subj,
           p_status: opts.st || null,
@@ -218,9 +221,17 @@ export function JobMcqsStudioTab({
           p_offset: opts.p * PAGE_SIZE,
         });
         if (seq !== requestSeqRef.current) return;
+        if (rpcErr) {
+          setLoadError(formatAppError(rpcErr, "Could not load MCQs."));
+          return;
+        }
         const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
         setTotal(payload.total ?? 0);
         setItems(Array.isArray(payload.items) ? payload.items : []);
+      } catch (err) {
+        if (seq === requestSeqRef.current) {
+          setLoadError(formatAppError(err, "Could not load MCQs."));
+        }
       } finally {
         if (seq === requestSeqRef.current) {
           setLoading(false);
@@ -235,19 +246,29 @@ export function JobMcqsStudioTab({
     let active = true;
     const supabase = createSupabaseBrowserClient();
     void (async () => {
-      const { data } = await supabase.rpc("staff_list_mcqs", {
-        p_exam_id: exam.id,
-        p_subject_id: subjectFilter,
-        p_status: null,
-        p_missing_why: false,
-        p_query: "",
-        p_limit: PAGE_SIZE,
-        p_offset: 0,
-      });
-      if (!active) return;
-      const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
-      setTotal(payload.total ?? 0);
-      setItems(Array.isArray(payload.items) ? payload.items : []);
+      try {
+        const { data, error: rpcErr } = await supabase.rpc("staff_list_mcqs", {
+          p_exam_id: exam.id,
+          p_subject_id: subjectFilter,
+          p_status: null,
+          p_missing_why: false,
+          p_query: "",
+          p_limit: PAGE_SIZE,
+          p_offset: 0,
+        });
+        if (!active) return;
+        if (rpcErr) {
+          setLoadError(formatAppError(rpcErr, "Could not load subject MCQs."));
+          return;
+        }
+        const payload = (data ?? {}) as { total?: number; items?: StaffMcqRow[] };
+        setTotal(payload.total ?? 0);
+        setItems(Array.isArray(payload.items) ? payload.items : []);
+      } catch (err) {
+        if (active) {
+          setLoadError(formatAppError(err, "Could not load subject MCQs."));
+        }
+      }
     })();
     return () => {
       active = false;
@@ -310,6 +331,22 @@ export function JobMcqsStudioTab({
           <Button type="button" variant="outline" size="sm" onClick={onGoToSubjects}>
             Go to Subjects Tab →
           </Button>
+        </div>
+      )}
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-sm border border-sindoor-border bg-sindoor-tint px-4 py-2.5 text-caption font-ui text-sindoor font-medium flex items-center justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setLoadError(null)}
+            className="cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
       )}
 

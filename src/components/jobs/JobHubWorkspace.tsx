@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type {
   JobAnnouncementItem,
   JobProgressPayload,
@@ -86,9 +87,7 @@ export function JobHubWorkspace({
       setEditOpen(false);
       router.refresh();
     } catch (err) {
-      setSaveError(
-        err instanceof Error ? err.message : "Could not save changes."
-      );
+      setSaveError(formatAppError(err, "Could not save changes."));
     } finally {
       setSaving(false);
     }

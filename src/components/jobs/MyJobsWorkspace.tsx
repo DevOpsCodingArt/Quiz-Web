@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatAppError } from "@/lib/errors/mapError";
 import type {
   CatalogJobStatusItem,
   JobAccessRequestSummary,
@@ -92,7 +93,7 @@ export function MyJobsWorkspace({
         .eq("exam_id", editingJob.exam_id);
 
       if (error) {
-        setFeedbackError(error.message);
+        setFeedbackError(formatAppError(error, "Could not update job goal."));
         return;
       }
 
@@ -104,6 +105,8 @@ export function MyJobsWorkspace({
         )
       );
       setEditingJob(null);
+    } catch (err) {
+      setFeedbackError(formatAppError(err, "Could not update job goal."));
     } finally {
       setBusy(false);
     }
@@ -120,10 +123,12 @@ export function MyJobsWorkspace({
         p_target_score: 80,
       });
       if (error) {
-        setFeedbackError(error.message);
+        setFeedbackError(formatAppError(error, "Could not activate job track."));
         return;
       }
       router.push(`/jobs/${item.slug}/home`);
+    } catch (err) {
+      setFeedbackError(formatAppError(err, "Could not activate job track."));
     } finally {
       setActivatingId(null);
     }
@@ -139,7 +144,7 @@ export function MyJobsWorkspace({
         p_request_id: item.pending_request.id,
       });
       if (error) {
-        setFeedbackError(error.message);
+        setFeedbackError(formatAppError(error, "Could not cancel request."));
         return;
       }
       setCatalog((prev) =>
@@ -148,6 +153,8 @@ export function MyJobsWorkspace({
         )
       );
       setFeedbackSuccess(`Cancelled request for ${item.short_title}.`);
+    } catch (err) {
+      setFeedbackError(formatAppError(err, "Could not cancel request."));
     } finally {
       setCancellingId(null);
     }
