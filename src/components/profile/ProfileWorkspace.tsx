@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 
 export interface ProfileData {
   id: string;
@@ -107,11 +108,6 @@ export function ProfileWorkspace({
   const [savingPref, setSavingPref] = useState(false);
   const [prefNotice, setPrefNotice] = useState<string | null>(null);
 
-  const [newPassword, setNewPassword] = useState("");
-  const [pwSaving, setPwSaving] = useState(false);
-  const [pwNotice, setPwNotice] = useState<string | null>(null);
-  const [pwError, setPwError] = useState<string | null>(null);
-
   const hasPendingRequest = changeRequests.some((r) => r.status === "pending");
 
   function openChangeModal() {
@@ -199,32 +195,6 @@ export function ProfileWorkspace({
       );
     } finally {
       setSavingPref(false);
-    }
-  }
-
-  async function handlePasswordUpdate(e: React.FormEvent) {
-    e.preventDefault();
-    setPwError(null);
-    setPwNotice(null);
-    if (newPassword.length < 8) {
-      setPwError("New password must be at least 8 characters.");
-      return;
-    }
-    setPwSaving(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-      if (error) throw new Error(error.message);
-      setNewPassword("");
-      setPwNotice("Password updated successfully.");
-    } catch (err) {
-      setPwError(
-        err instanceof Error ? err.message : "Could not update password."
-      );
-    } finally {
-      setPwSaving(false);
     }
   }
 
@@ -461,34 +431,10 @@ export function ProfileWorkspace({
             {savingPref ? "Saving..." : "Save Preferences"}
           </Button>
         </div>
-
-        <form
-          onSubmit={handlePasswordUpdate}
-          className="pt-4 border-t border-rule space-y-3"
-        >
-          <span className="block text-caption font-ui font-semibold uppercase text-ink-soft">
-            Change Password
-          </span>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="password"
-              minLength={8}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password (min 8 characters)"
-              aria-label="New password"
-              className="flex-1 h-10 px-3 rounded-sm border border-rule bg-paper text-ui font-ui text-ink"
-            />
-            <Button type="submit" variant="outline" size="sm" disabled={pwSaving}>
-              {pwSaving ? "Updating..." : "Update Password"}
-            </Button>
-          </div>
-          {pwError && <p className="text-caption text-sindoor">{pwError}</p>}
-          {pwNotice && (
-            <p className="text-caption text-sabz font-medium">{pwNotice}</p>
-          )}
-        </form>
       </section>
+
+      {/* 3. Account Password Settings */}
+      <ChangePasswordCard userEmail={profile.email} />
 
       {/* 3. Active Passes & Plan Status */}
       <section className="sheet-card p-5 sm:p-6 space-y-3">

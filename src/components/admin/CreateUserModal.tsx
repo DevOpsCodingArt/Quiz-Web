@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { generateTempPassword } from "@/lib/security/passwords";
 import type { StaffExamRow } from "@/lib/types/admin";
 
 interface CreateUserModalProps {
@@ -14,13 +15,6 @@ interface CreateUserModalProps {
     email: string;
     username: string;
   }) => void;
-}
-
-function generateTempPassword(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#";
-  const bytes = new Uint8Array(12);
-  window.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
 function suggestUsername(raw: string): string {

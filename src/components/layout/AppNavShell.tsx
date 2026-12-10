@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { MyNotificationsPayload } from "@/lib/types/notifications";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -53,14 +54,18 @@ export function AppNavShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-sm bg-sunk border border-rule">
+            <Link
+              href={staffNotice ? "/admin/settings" : "/profile"}
+              title="Account & Password Settings"
+              className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-sm bg-sunk border border-rule hover:border-lapis transition-colors"
+            >
               <span className="text-caption font-ui text-ink truncate max-w-36">
                 {userLabel}
               </span>
               <span className="text-caption font-mono uppercase text-ink-muted">
                 {roleLabel}
               </span>
-            </div>
+            </Link>
             {!staffNotice && (
               <NotificationPopover
                 userId={userId}

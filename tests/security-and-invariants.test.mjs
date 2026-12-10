@@ -8,6 +8,10 @@ import {
   isCandidateProtectedPath,
   isSignupPath,
 } from "../src/lib/security/route-guard.ts";
+import {
+  generateTempPassword,
+  validatePasswordChange,
+} from "../src/lib/security/passwords.ts";
 
 test("sanitizeNextPath allows safe relative paths and rejects open redirects", () => {
   assert.equal(sanitizeNextPath("/"), "/");
@@ -28,8 +32,10 @@ test("route-guard classifies admin, candidate, signup, and public routes", () =>
   for (const p of [
     "/admin",
     "/admin/users",
+    "/admin/settings",
     "/admin/jobs/sample",
     "/api/admin/users/create",
+    "/api/admin/users/reset-password",
     "/api/admin/revalidate",
   ]) {
     assert.equal(isAdminPath(p), true, `expected admin path: ${p}`);
@@ -88,6 +94,48 @@ test("next.config.ts defines required security headers", async () => {
   assert.ok(map.get("Referrer-Policy")?.includes("strict-origin"));
   assert.ok(map.get("Strict-Transport-Security")?.includes("max-age="));
   assert.ok(map.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"));
+});
+
+test("validatePasswordChange and generateTempPassword enforce constraints", () => {
+  assert.ok(
+    validatePasswordChange({
+      currentPassword: "",
+      newPassword: "NewPassword123",
+      confirmPassword: "NewPassword123",
+    })
+  );
+  assert.ok(
+    validatePasswordChange({
+      currentPassword: "OldPassword123",
+      newPassword: "short",
+      confirmPassword: "short",
+    })
+  );
+  assert.ok(
+    validatePasswordChange({
+      currentPassword: "SamePassword123",
+      newPassword: "SamePassword123",
+      confirmPassword: "SamePassword123",
+    })
+  );
+  assert.ok(
+    validatePasswordChange({
+      currentPassword: "OldPassword123",
+      newPassword: "NewPassword123",
+      confirmPassword: "DifferentPassword123",
+    })
+  );
+  assert.equal(
+    validatePasswordChange({
+      currentPassword: "OldPassword123",
+      newPassword: "NewPassword123",
+      confirmPassword: "NewPassword123",
+    }),
+    null
+  );
+
+  const generated = generateTempPassword(14);
+  assert.equal(generated.length, 14);
 });
 
 test("migration 0024 enforces REST INSERT revokes, IP hardening, and quota locks", () => {

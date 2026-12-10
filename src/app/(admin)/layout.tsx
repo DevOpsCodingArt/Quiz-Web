@@ -9,6 +9,7 @@ const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/mcqs", label: "MCQs" },
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/audit", label: "Audit Log" },
+  { href: "/admin/settings", label: "Settings" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

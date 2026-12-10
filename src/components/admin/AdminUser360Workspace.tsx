@@ -15,6 +15,7 @@ import { JobProgressDashboard } from "@/components/progress/JobProgressDashboard
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { ManageUserAccessModal } from "@/components/admin/ManageUserAccessModal";
+import { ResetUserPasswordModal } from "@/components/admin/ResetUserPasswordModal";
 import { SendUserNotificationModal } from "@/components/admin/notifications/SendUserNotificationModal";
 import {
   ProfileChangeDiffList,
@@ -111,6 +112,7 @@ export function AdminUser360Workspace({
 
   // Governance modal state
   const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [govAction, setGovAction] = useState<
     "role" | "status" | "reset" | null
   >(null);
@@ -299,6 +301,15 @@ export function AdminUser360Workspace({
               >
                 Grant / Free Access
               </Button>
+              {profile.role !== "superadmin" && profile.id !== whoami.user_id && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setResetPasswordOpen(true)}
+                >
+                  Set Temp Password
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -1078,6 +1089,20 @@ export function AdminUser360Workspace({
         exams={exams}
         activePasses={entitlements}
         onUpdated={(msg) => {
+          setNotifyFeedback(msg);
+          router.refresh();
+        }}
+      />
+
+      <ResetUserPasswordModal
+        open={resetPasswordOpen}
+        onClose={() => setResetPasswordOpen(false)}
+        targetUser={{
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+        }}
+        onReset={(msg) => {
           setNotifyFeedback(msg);
           router.refresh();
         }}
