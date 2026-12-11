@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatAppError } from "@/lib/errors/mapError";
+import { useRouteReturnReset } from "@/lib/hooks/useRouteReturnReset";
 import type { MockLobbyData } from "@/lib/data/mock";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
@@ -50,6 +51,12 @@ export function MockLobbyWorkspace({ lobby }: MockLobbyWorkspaceProps) {
   const [pendingKind, setPendingKind] = useState<MockKind | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useRouteReturnReset(() => {
+    setStarting(false);
+    setPendingKind(null);
+    setError(null);
+  });
 
   const penalty = Number(job.negative_marking_penalty || 0);
   const hasNegative = penalty > 0;

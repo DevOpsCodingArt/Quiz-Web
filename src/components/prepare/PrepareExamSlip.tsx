@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatAppError } from "@/lib/errors/mapError";
+import { useRouteReturnReset } from "@/lib/hooks/useRouteReturnReset";
 import type { PrepareSetupData } from "@/lib/data/session";
 import type { PoolMode, PreparePoolCounts, TimeMode } from "@/lib/types/session";
 import { Button } from "@/components/ui/Button";
@@ -49,7 +50,9 @@ export function PrepareExamSlip({
   const { job, enrollment, subjects, active_prepare_session } = progress;
   const defaults = enrollment.prepare_defaults || {};
 
-  const [counts, setCounts] = useState<PreparePoolCounts>(setup.poolCounts);
+  const [filteredCounts, setFilteredCounts] = useState<PreparePoolCounts>(
+    setup.poolCounts
+  );
   const [countsLoading, setCountsLoading] = useState(false);
 
   const defaultPool = (
@@ -97,6 +100,8 @@ export function PrepareExamSlip({
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<number[]>(
     initialSubjectId ? [initialSubjectId] : []
   );
+  const counts =
+    selectedSubjectIds.length === 0 ? setup.poolCounts : filteredCounts;
   const [subjectsExpanded, setSubjectsExpanded] = useState<boolean>(
     Boolean(initialSubjectId)
   );
@@ -104,6 +109,11 @@ export function PrepareExamSlip({
 
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useRouteReturnReset(() => {
+    setStarting(false);
+    setError(null);
+  });
 
   const firstRunRef = useRef(true);
 
@@ -130,7 +140,7 @@ export function PrepareExamSlip({
           }
         );
         if (!cancelled && !rpcErr && data) {
-          setCounts(data as PreparePoolCounts);
+          setFilteredCounts(data as PreparePoolCounts);
         }
       } finally {
         if (!cancelled) setCountsLoading(false);
