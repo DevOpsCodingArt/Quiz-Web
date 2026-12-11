@@ -3,16 +3,10 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentAccount } from "@/lib/auth/session";
 import { getMyJobsList } from "@/lib/data/candidate";
-import type { ThemeAccent } from "@/lib/types/candidate";
 import {
   HistoryWorkspace,
   type HistorySessionRow,
 } from "@/components/history/HistoryWorkspace";
-
-function toAccent(raw: string | null | undefined): ThemeAccent {
-  if (raw === "firoza" || raw === "sabz" || raw === "turmeric") return raw;
-  return "lapis";
-}
 
 function HistorySkeleton() {
   return (
@@ -29,54 +23,56 @@ async function HistoryContent() {
   if (!account) redirect("/login?next=/history");
 
   const supabase = await createSupabaseServerClient();
-  const [myJobs, sessRes] = await Promise.all([
-    getMyJobsList(),
-    supabase
-      ? supabase
+  const myJobs = await getMyJobsList();
+  const jobByExamId = new Map(myJobs.map((j) => [j.exam_id, j]));
+  const allowedExamIds = [...jobByExamId.keys()];
+
+  const sessRes =
+    supabase && allowedExamIds.length > 0
+      ? await supabase
           .from("quiz_sessions")
           .select(
-            "id, exam_id, mode, status, title, total_questions, started_at, submitted_at, exams(slug, short_title, agencies(short_name, theme_accent)), quiz_attempts(final_score, max_score, percentage, correct, wrong, skipped, duration_seconds)"
+            "id, exam_id, mode, status, title, total_questions, started_at, submitted_at, quiz_attempts(final_score, max_score, percentage, correct, wrong, skipped, duration_seconds)"
           )
+          .in("exam_id", allowedExamIds)
           .order("started_at", { ascending: false })
           .limit(100)
-      : Promise.resolve({ data: [] }),
-  ]);
+      : { data: [], error: null };
 
-  const allowedExamIds = new Set(myJobs.map((j) => j.exam_id));
-  const rows: HistorySessionRow[] = (sessRes.data ?? [])
-    .filter((s) => allowedExamIds.has(s.exam_id))
-    .map((s) => {
-    const exam = Array.isArray(s.exams) ? s.exams[0] : s.exams;
-    const agency = exam?.agencies
-      ? Array.isArray(exam.agencies)
-        ? exam.agencies[0]
-        : exam.agencies
-      : null;
+  if (sessRes.error) {
+    throw new Error(`Could not load session history: ${sessRes.error.message}`);
+  }
+
+  const rows: HistorySessionRow[] = (sessRes.data ?? []).flatMap((s) => {
+    const job = jobByExamId.get(s.exam_id);
+    if (!job) return [];
     const attempt = Array.isArray(s.quiz_attempts)
       ? s.quiz_attempts[0]
       : s.quiz_attempts;
 
-    return {
-      session_id: s.id,
-      exam_id: s.exam_id,
-      job_slug: exam?.slug ?? "",
-      job_short_title: exam?.short_title ?? "Job",
-      agency_short: agency?.short_name ?? "JOB",
-      theme_accent: toAccent(agency?.theme_accent),
-      mode: s.mode as HistorySessionRow["mode"],
-      status: s.status as HistorySessionRow["status"],
-      title: s.title,
-      total_questions: s.total_questions,
-      started_at: s.started_at,
-      submitted_at: s.submitted_at,
-      percentage: attempt ? Number(attempt.percentage) : null,
-      final_score: attempt ? Number(attempt.final_score) : null,
-      max_score: attempt ? Number(attempt.max_score) : null,
-      correct: attempt ? attempt.correct : null,
-      wrong: attempt ? attempt.wrong : null,
-      skipped: attempt ? attempt.skipped : null,
-      duration_seconds: attempt ? attempt.duration_seconds : null,
-    };
+    return [
+      {
+        session_id: s.id,
+        exam_id: s.exam_id,
+        job_slug: job.slug,
+        job_short_title: job.short_title,
+        agency_short: job.agency_short,
+        theme_accent: job.theme_accent,
+        mode: s.mode as HistorySessionRow["mode"],
+        status: s.status as HistorySessionRow["status"],
+        title: s.title,
+        total_questions: s.total_questions,
+        started_at: s.started_at,
+        submitted_at: s.submitted_at,
+        percentage: attempt ? Number(attempt.percentage) : null,
+        final_score: attempt ? Number(attempt.final_score) : null,
+        max_score: attempt ? Number(attempt.max_score) : null,
+        correct: attempt ? attempt.correct : null,
+        wrong: attempt ? attempt.wrong : null,
+        skipped: attempt ? attempt.skipped : null,
+        duration_seconds: attempt ? attempt.duration_seconds : null,
+      },
+    ];
   });
 
   return (
